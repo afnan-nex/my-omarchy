@@ -23,6 +23,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
 | **06** | **[Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)** | `./06-capslock-normal-behavior/apply.sh` |
 | **07** | **[Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)** | `./07-numlock-off-by-default/apply.sh` |
+| **08** | **[Notification Close Button](./08-notification-close-button/)** | `./08-notification-close-button/apply.sh` |
 
 ---
 
@@ -72,6 +73,12 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `numlock-snippet.lua` -> `~/.config/hypr/input.lua`
 
+### [08. Notification Close Button (Dismiss on Click)](./08-notification-close-button/)
+* **Problem:** Popups in Omarchy had no visible close button; clicking on them opens the sending app, and dismissing them required an unannounced right-click.
+* **Fix:** Clones `omarchy.notifications` into your personal user plugin directory and adds an interactive **✕ Close Button** to the notification card that dismisses the toast immediately.
+* **Key Files:**
+  * `components/NotificationCard.qml` -> `~/.config/omarchy/plugins/<username>.notifications/components/NotificationCard.qml`
+
 ---
 
 ## 🔄 How to Revert
@@ -84,4 +91,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./05-boot-parameters-fix/revert.sh
 ./06-capslock-normal-behavior/revert.sh
 ./07-numlock-off-by-default/revert.sh
+./08-notification-close-button/revert.sh
 ```
