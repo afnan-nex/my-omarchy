@@ -22,6 +22,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **04** | **[Native 1x Display Scaling](./04-display-scaling/)** | `./04-display-scaling/apply.sh` |
 | **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
 | **06** | **[Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)** | `./06-capslock-normal-behavior/apply.sh` |
+| **07** | **[Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)** | `./07-numlock-off-by-default/apply.sh` |
 
 ---
 
@@ -65,6 +66,12 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `capslock-snippet.lua` -> `~/.config/hypr/input.lua`
 
+### [07. Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)
+* **Problem:** Omarchy enables Num Lock on boot by default (`numlock_by_default = true`), which forces laptop keyboards without separate numeric keypads to type numbers instead of letters.
+* **Fix:** Sets `numlock_by_default = false` in `~/.config/hypr/input.lua` so Num Lock stays off after booting.
+* **Key Files:**
+  * `numlock-snippet.lua` -> `~/.config/hypr/input.lua`
+
 ---
 
 ## 🔄 How to Revert
@@ -76,4 +83,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./04-display-scaling/revert.sh
 ./05-boot-parameters-fix/revert.sh
 ./06-capslock-normal-behavior/revert.sh
+./07-numlock-off-by-default/revert.sh
 ```
