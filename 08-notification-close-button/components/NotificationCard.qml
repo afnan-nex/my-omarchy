@@ -200,7 +200,7 @@ BorderSurface {
         Rectangle {
           id: closeButtonBg
           anchors.fill: parent
-          radius: Style.space(12)
+          radius: Style.space(4)
           color: closeMouseArea.containsMouse ? Color.notifications.border : "transparent"
           Behavior on color { ColorAnimation { duration: 150 } }
 
