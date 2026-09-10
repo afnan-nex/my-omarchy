@@ -1,0 +1,71 @@
+# my-omarchy
+
+Curated system optimizations, workflow enhancements, and hardware fixes for **[Omarchy Linux](https://omarchy.org/)** (Arch Linux + Hyprland).
+
+Each modification is isolated into its own dedicated folder containing the source configuration, explanation docs, an automated `apply.sh` one-line shortcut, and an undo `revert.sh` script.
+
+---
+
+## 🚀 Quick Start: Single Command Shortcuts
+
+### 1. Apply All Modifications at Once
+```bash
+git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-omarchy && ./apply-all.sh
+```
+
+### 2. Apply Specific Modifications Individually
+| # | Modification | Shortcut Command |
+|---|--------------|------------------|
+| **01** | **[Chrome Fullscreen Tab Bar Fix](./01-chrome-fullscreen-fix/)** | `./01-chrome-fullscreen-fix/apply.sh` |
+| **02** | **[Chrome GPU Flags & Acceleration](./02-chrome-gpu-acceleration/)** | `./02-chrome-gpu-acceleration/apply.sh` |
+| **03** | **[Touchpad Natural Scroll](./03-touchpad-natural-scroll/)** | `./03-touchpad-natural-scroll/apply.sh` |
+| **04** | **[Native 1x Display Scaling](./04-display-scaling/)** | `./04-display-scaling/apply.sh` |
+| **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
+
+---
+
+## 📂 Included Modifications
+
+### [01. Chrome / Chromium Fullscreen Tab Bar Fix](./01-chrome-fullscreen-fix/)
+* **Problem:** In Hyprland, standard fullscreen (`Super+F`) tells Chrome to enter client fullscreen mode, hiding your tabs and URL bar.
+* **Fix:** Replaces standard fullscreen with `omarchy-fullscreen-toggle` dispatching Hyprland's `fullscreenstate 2 0` (`internal = 2, client = 0`), which expands the window across the screen while keeping the tab strip and omnibox visible.
+* **Key Files:**
+  * `omarchy-fullscreen-toggle` -> `~/.local/bin/omarchy-fullscreen-toggle`
+  * `bindings-snippet.lua` -> `~/.config/hypr/bindings.lua`
+
+### [02. Chrome & Chromium GPU Acceleration](./02-chrome-gpu-acceleration/)
+* **Problem:** Browsers on Linux/Wayland frequently run in software-rasterization mode with high CPU consumption during video playback.
+* **Fix:** Deploys optimized Wayland flags with Vulkan ANGLE backend, zero-copy, GPU rasterization, and VA-API hardware video decode & encode.
+* **Key Files:**
+  * `chrome-flags.conf` -> `~/.config/chrome-flags.conf` & `~/.config/chromium-flags.conf`
+  * Symlinks for `google-chrome-flags.conf` & `google-chrome-stable-flags.conf`
+
+### [03. Touchpad Natural Scrolling](./03-touchpad-natural-scroll/)
+* **Problem:** Default touchpad scrolling moves the viewport inversely to modern smartphone/touchpad conventions.
+* **Fix:** Injects `touchpad.natural_scroll = true` and `sensitivity = 1.0` into Hyprland input configuration.
+* **Key Files:**
+  * `input-snippet.lua` -> `~/.config/hypr/input.lua`
+
+### [04. Native 1x Display Scaling](./04-display-scaling/)
+* **Problem:** Omarchy defaults to `omarchy_gdk_scale = 2` and monitor scale `"auto"`, causing apps on 1080p, 1366x768, and 1440p screens to look blown up at 200%.
+* **Fix:** Sets `omarchy_gdk_scale = 1` and `omarchy_monitor_scale = 1` for crisp, native 1:1 pixel rendering.
+* **Key Files:**
+  * `monitors-snippet.lua` -> `~/.config/hypr/monitors.lua`
+
+### [05. Boot Parameters for Keyboard & Touchpad Fix](./05-boot-parameters-fix/)
+* **Problem:** Built-in laptop keyboards and touchpads failing to respond after bootloader handoff due to i8042 controller handshake issues.
+* **Fix:** Adds `i8042.noloop=1 i8042.nomux=1` kernel boot arguments to `/etc/limine-entry-tool.d/i8042.conf`, `/etc/kernel/cmdline`, and `/boot/limine.conf`.
+* **Key Files:**
+  * `i8042.conf` -> `/etc/limine-entry-tool.d/i8042.conf`
+
+---
+
+## 🔄 How to Revert
+Every directory includes an automated `revert.sh` script to cleanly undo changes:
+```bash
+./01-chrome-fullscreen-fix/revert.sh
+./02-chrome-gpu-acceleration/revert.sh
+./03-touchpad-natural-scroll/revert.sh
+./04-display-scaling/revert.sh
+./05-boot-parameters-fix/revert.sh
+```

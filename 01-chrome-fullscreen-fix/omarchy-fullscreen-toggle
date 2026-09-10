@@ -1,0 +1,16 @@
+#!/bin/bash
+# Toggle fullscreen mode (internal=2, client=0) so windows fill the screen
+# without asking browsers (like Chrome) to hide their tab bar and search bar.
+
+set -euo pipefail
+
+active=$(hyprctl activewindow -j 2>/dev/null || echo "{}")
+fullscreen=$(jq -r '.fullscreen // 0' <<<"$active")
+
+if [[ "$fullscreen" != "0" ]]; then
+  hyprctl dispatch 'hl.dsp.window.fullscreen_state({ internal = 0, client = 0 })' >/dev/null 2>&1 || \
+    hyprctl dispatch fullscreenstate 0 0 >/dev/null
+else
+  hyprctl dispatch 'hl.dsp.window.fullscreen_state({ internal = 2, client = 0 })' >/dev/null 2>&1 || \
+    hyprctl dispatch fullscreenstate 2 0 >/dev/null
+fi
