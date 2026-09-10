@@ -21,6 +21,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **03** | **[Touchpad Natural Scroll](./03-touchpad-natural-scroll/)** | `./03-touchpad-natural-scroll/apply.sh` |
 | **04** | **[Native 1x Display Scaling](./04-display-scaling/)** | `./04-display-scaling/apply.sh` |
 | **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
+| **06** | **[Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)** | `./06-capslock-normal-behavior/apply.sh` |
 
 ---
 
@@ -58,6 +59,12 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `i8042.conf` -> `/etc/limine-entry-tool.d/i8042.conf`
 
+### [06. Standard Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)
+* **Problem:** Omarchy defaults to `compose:caps,shift:both_capslock_cancel`, which converts Caps Lock into a Compose key and requires pressing both Shift keys simultaneously to toggle Caps Lock.
+* **Fix:** Sets `kb_options = ""` in `~/.config/hypr/input.lua`, restoring the Caps Lock key to toggle uppercase/lowercase with a single press just like Windows.
+* **Key Files:**
+  * `capslock-snippet.lua` -> `~/.config/hypr/input.lua`
+
 ---
 
 ## 🔄 How to Revert
@@ -68,4 +75,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./03-touchpad-natural-scroll/revert.sh
 ./04-display-scaling/revert.sh
 ./05-boot-parameters-fix/revert.sh
+./06-capslock-normal-behavior/revert.sh
 ```
