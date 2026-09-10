@@ -208,7 +208,7 @@ BorderSurface {
             anchors.centerIn: parent
             text: "✕"
             color: closeMouseArea.containsMouse ? Color.notifications.text : root.dimColor
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.title
             font.bold: true
           }
         }
