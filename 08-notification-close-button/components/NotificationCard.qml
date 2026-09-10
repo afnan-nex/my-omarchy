@@ -207,9 +207,10 @@ BorderSurface {
           Text {
             anchors.centerIn: parent
             text: "✕"
-            color: closeMouseArea.containsMouse ? Color.notifications.text : root.dimColor
+            color: closeMouseArea.containsMouse ? Color.notifications.background : root.dimColor
             font.pixelSize: Style.font.title
             font.bold: true
+            Behavior on color { ColorAnimation { duration: 150 } }
           }
         }
 
