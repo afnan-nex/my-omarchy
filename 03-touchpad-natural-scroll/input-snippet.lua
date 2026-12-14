@@ -9,12 +9,13 @@ hl.config({
 })
 
 -- BEGIN my-omarchy 03-touchpad-gestures
--- Three-finger workspace swipe:
--- swipe left for the previous workspace, swipe right for the next one.
+-- Enable sliding workspace animations so 3-finger swipes visually slide workspaces.
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slide" })
+
+-- Three-finger horizontal swipe: live-slide between workspaces under your fingers.
 hl.gesture({ fingers = 3, direction = "left", action = "unset" })
 hl.gesture({ fingers = 3, direction = "right", action = "unset" })
-hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
-hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 -- Three fingers up: full screen the window, exactly like SUPER + F (it fills
 -- the screen over the bar and gaps, while the window keeps its own UI).
@@ -63,6 +64,6 @@ do
   })
 end
 
--- Four-finger pinch in: open the Omarchy launcher.
-hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:menu.root")) end })
+-- Four-finger pinch in: close the active window (same as SUPER + W).
+hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(hl.dsp.window.close()) end })
 -- END my-omarchy 03-touchpad-gestures
