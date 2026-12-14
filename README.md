@@ -46,7 +46,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 
 ### [03. Touchpad Natural Scrolling & 3/4-Finger Gestures](./03-touchpad-settings/)
 * **Problem:** Default touchpad scrolling feels inverted, and default 3/4-finger gestures don't match natural workspace switching, UI-preserving fullscreen, or Windows-style continuous volume control.
-* **Fix:** Injects `touchpad.natural_scroll = true`, `sensitivity = 1.0`, live-sliding 3-finger workspace swipes, 3-finger up/down fullscreen toggle (keeping app UI), 3-finger pinch-out/in copy & paste, 4-finger vertical continuous volume control, and 4-finger pinch-in clipboard history into Hyprland input configuration.
+* **Fix:** Injects `touchpad.natural_scroll = true`, `sensitivity = 1.0`, live-sliding 3-finger workspace swipes, 3-finger up/down fullscreen toggle (keeping app UI), 3-finger tap paste (`Super+V`), 3-finger pinch-in clipboard history, and 4-finger vertical continuous volume control into Hyprland input configuration.
 * **Key Files:**
   * `input-snippet.lua` -> `~/.config/hypr/input.lua`
 
