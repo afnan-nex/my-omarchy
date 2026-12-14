@@ -22,12 +22,12 @@ In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We
 
 Run from the repository root:
 ```bash
-./03-touchpad-natural-scroll/apply.sh
+./03-touchpad-settings/apply.sh
 ```
 
 To revert to standard scrolling and default gestures:
 ```bash
-./03-touchpad-natural-scroll/revert.sh
+./03-touchpad-settings/revert.sh
 ```
 
 ---

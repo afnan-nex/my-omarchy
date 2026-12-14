@@ -18,12 +18,13 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 |---|--------------|------------------|
 | **01** | **[Chrome Fullscreen Tab Bar Fix](./01-chrome-fullscreen-fix/)** | `./01-chrome-fullscreen-fix/apply.sh` |
 | **02** | **[Chrome GPU Flags & Acceleration](./02-chrome-gpu-acceleration/)** | `./02-chrome-gpu-acceleration/apply.sh` |
-| **03** | **[Touchpad Natural Scroll & Gestures](./03-touchpad-natural-scroll/)** | `./03-touchpad-natural-scroll/apply.sh` |
+| **03** | **[Touchpad Natural Scroll & Gestures](./03-touchpad-settings/)** | `./03-touchpad-settings/apply.sh` |
 | **04** | **[Native 1x Display Scaling](./04-display-scaling/)** | `./04-display-scaling/apply.sh` |
 | **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
 | **06** | **[Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)** | `./06-capslock-normal-behavior/apply.sh` |
 | **07** | **[Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)** | `./07-numlock-off-by-default/apply.sh` |
 | **08** | **[Notification Close Button](./08-notification-close-button/)** | `./08-notification-close-button/apply.sh` |
+| **09** | **[Elegant Dark Cursor Theme](./09-elegant-cursor/)** | `./09-elegant-cursor/apply.sh` |
 
 ---
 
@@ -43,7 +44,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
   * `chrome-flags.conf` -> `~/.config/chrome-flags.conf` & `~/.config/chromium-flags.conf`
   * Symlinks for `google-chrome-flags.conf` & `google-chrome-stable-flags.conf`
 
-### [03. Touchpad Natural Scrolling & 3/4-Finger Gestures](./03-touchpad-natural-scroll/)
+### [03. Touchpad Natural Scrolling & 3/4-Finger Gestures](./03-touchpad-settings/)
 * **Problem:** Default touchpad scrolling feels inverted, and default 3/4-finger gestures don't match natural workspace switching, UI-preserving fullscreen, or Windows-style continuous volume control.
 * **Fix:** Injects `touchpad.natural_scroll = true`, `sensitivity = 1.0`, live-sliding 3-finger workspace swipes, 3-finger up/down fullscreen toggle (keeping app UI), 3-finger pinch-out clipboard history, and 4-finger vertical continuous volume control into Hyprland input configuration.
 * **Key Files:**
@@ -79,6 +80,13 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `components/NotificationCard.qml` -> `~/.config/omarchy/plugins/<username>.notifications/components/NotificationCard.qml`
 
+### [09. Elegant Dark Cursor Theme](./09-elegant-cursor/)
+* **Problem:** Uses the default Adwaita cursor instead of the custom [Elegant Dark](https://github.com/afnan-nex/Elegant) cursor pack.
+* **Fix:** Installs `Elegant-Dark` (built in both Hyprcursor and XCursor formats, including animated `busy`/`work` cursors) and configures Hyprland, GTK 3/4, `gsettings`, and `~/.icons/default`.
+* **Key Files:**
+  * `Elegant-Dark/` -> `~/.local/share/icons/Elegant-Dark/`
+  * `looknfeel.lua` env vars -> `~/.config/hypr/looknfeel.lua`
+
 ---
 
 ## 🔄 How to Revert
@@ -86,10 +94,11 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ```bash
 ./01-chrome-fullscreen-fix/revert.sh
 ./02-chrome-gpu-acceleration/revert.sh
-./03-touchpad-natural-scroll/revert.sh
+./03-touchpad-settings/revert.sh
 ./04-display-scaling/revert.sh
 ./05-boot-parameters-fix/revert.sh
 ./06-capslock-normal-behavior/revert.sh
 ./07-numlock-off-by-default/revert.sh
 ./08-notification-close-button/revert.sh
+./09-elegant-cursor/revert.sh
 ```
