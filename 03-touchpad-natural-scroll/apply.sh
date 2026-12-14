@@ -62,6 +62,9 @@ hl.gesture({ fingers = 3, direction = "down", action = function()
   hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0 }))
 end })
 
+-- Three-finger pinch out: toggle clipboard history.
+hl.gesture({ fingers = 3, direction = "pinchout", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
+
 -- Four fingers up and down: continuous Windows-style volume control with the Omarchy OSD.
 hl.gesture({ fingers = 4, direction = "down", action = "unset" })
 do
