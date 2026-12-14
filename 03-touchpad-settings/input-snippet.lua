@@ -34,8 +34,26 @@ hl.gesture({ fingers = 3, direction = "down", action = function()
   hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0 }))
 end })
 
--- Three-finger pinch out: toggle clipboard history.
-hl.gesture({ fingers = 3, direction = "pinchout", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
+-- Three-finger pinch out / in: copy (SUPER + C) / paste (SUPER + V), terminal-aware.
+do
+  local function universal_clipboard(key)
+    local mods = "CTRL"
+    local win = hl.get_active_window()
+    for _, tag in ipairs((win and win.tags) or {}) do
+      if tag:gsub("%*$", "") == "terminal" then
+        mods = "CTRL SHIFT"
+        break
+      end
+    end
+    hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "down" }))
+    hl.timer(function()
+      hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "up" }))
+    end, { timeout = 50, type = "oneshot" })
+  end
+
+  hl.gesture({ fingers = 3, direction = "pinchout", action = function() universal_clipboard("C") end })
+  hl.gesture({ fingers = 3, direction = "pinchin", action = function() universal_clipboard("V") end })
+end
 
 -- Four fingers up and down: continuous Windows-style volume control with the Omarchy OSD.
 hl.gesture({ fingers = 4, direction = "down", action = "unset" })
@@ -71,4 +89,7 @@ do
     },
   })
 end
+
+-- Four-finger pinch in: toggle clipboard history.
+hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
 -- END my-omarchy 03-touchpad-gestures
