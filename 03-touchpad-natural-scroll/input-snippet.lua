@@ -64,6 +64,6 @@ do
   })
 end
 
--- Four-finger pinch in: close the active window (same as SUPER + W).
-hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(hl.dsp.window.close()) end })
+-- Four-finger pinch out: close the active window (same as SUPER + W).
+hl.gesture({ fingers = 4, direction = "pinchout", action = function() hl.dispatch(hl.dsp.window.close()) end })
 -- END my-omarchy 03-touchpad-gestures
