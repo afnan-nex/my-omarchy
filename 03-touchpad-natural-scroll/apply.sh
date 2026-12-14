@@ -39,6 +39,11 @@ GESTURES_SNIPPET=$(cat << 'SNIPPET'
 -- BEGIN my-omarchy 03-touchpad-gestures
 -- Enable sliding workspace animations so 3-finger swipes visually slide workspaces.
 hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slide" })
+hl.config({
+  gestures = {
+    workspace_swipe_use_r = true, -- include empty workspaces (e.g. 1, 2, 3, 4, 5) instead of skipping them
+  },
+})
 
 -- Three-finger horizontal swipe: live-slide between workspaces under your fingers.
 hl.gesture({ fingers = 3, direction = "left", action = "unset" })

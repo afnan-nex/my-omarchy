@@ -10,7 +10,7 @@ In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We
   - `natural_scroll = true`: Two-finger swipe up moves content up, swipe down moves content down.
   - `sensitivity = 1.0`: Normalized 1:1 cursor speed.
 - **3-Finger Gestures** (unsetting Omarchy's defaults first):
-  - **Swipe Left / Right**: Live-slide between workspaces under your fingers (`action = "workspace"` with sliding `workspaces` animation enabled).
+  - **Swipe Left / Right**: Live-slide between workspaces under your fingers (`action = "workspace"` with sliding `workspaces` animation enabled and `workspace_swipe_use_r = true` so empty workspaces aren't skipped).
   - **Swipe Up / Down**: Enter / leave fullscreen (`fullscreen_state` with `internal = 2, client = 0` so apps like Chrome keep their UI/tabs).
 - **4-Finger Gestures**:
   - **Drag Up / Down** (unsetting default 4-finger down fullscreen): Continuous Windows-style volume control (`omarchy:audio.raise` / `omarchy:audio.lower` every `15` px of vertical movement) with the Omarchy OSD.
