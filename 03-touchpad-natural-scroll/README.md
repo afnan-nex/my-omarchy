@@ -15,7 +15,6 @@ In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We
   - **Pinch Out**: Toggle clipboard history (`omarchy:panel.omarchy.clipboard`).
 - **4-Finger Gestures**:
   - **Drag Up / Down** (unsetting default 4-finger down fullscreen): Continuous Windows-style volume control (`omarchy:audio.raise` / `omarchy:audio.lower` every `15` px of vertical movement) with the Omarchy OSD.
-  - **Pinch Out**: Close the active window (`hl.dsp.window.close()`, same as `SUPER + W`).
 
 ---
 
