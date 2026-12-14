@@ -9,12 +9,12 @@ hl.config({
 })
 
 -- BEGIN my-omarchy 03-touchpad-gestures
--- Three-finger workspace swipe, reversed from the Omarchy default:
--- swipe left for the next workspace, swipe right for the previous one.
+-- Three-finger workspace swipe:
+-- swipe left for the previous workspace, swipe right for the next one.
 hl.gesture({ fingers = 3, direction = "left", action = "unset" })
 hl.gesture({ fingers = 3, direction = "right", action = "unset" })
-hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
-hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
+hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
+hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
 
 -- Three fingers up: full screen the window, exactly like SUPER + F (it fills
 -- the screen over the bar and gaps, while the window keeps its own UI).
