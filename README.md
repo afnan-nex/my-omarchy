@@ -18,7 +18,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 |---|--------------|------------------|
 | **01** | **[Chrome Fullscreen Tab Bar Fix](./01-chrome-fullscreen-fix/)** | `./01-chrome-fullscreen-fix/apply.sh` |
 | **02** | **[Chrome GPU Flags & Acceleration](./02-chrome-gpu-acceleration/)** | `./02-chrome-gpu-acceleration/apply.sh` |
-| **03** | **[Touchpad Natural Scroll](./03-touchpad-natural-scroll/)** | `./03-touchpad-natural-scroll/apply.sh` |
+| **03** | **[Touchpad Natural Scroll & Gestures](./03-touchpad-natural-scroll/)** | `./03-touchpad-natural-scroll/apply.sh` |
 | **04** | **[Native 1x Display Scaling](./04-display-scaling/)** | `./04-display-scaling/apply.sh` |
 | **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
 | **06** | **[Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)** | `./06-capslock-normal-behavior/apply.sh` |
@@ -43,9 +43,9 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
   * `chrome-flags.conf` -> `~/.config/chrome-flags.conf` & `~/.config/chromium-flags.conf`
   * Symlinks for `google-chrome-flags.conf` & `google-chrome-stable-flags.conf`
 
-### [03. Touchpad Natural Scrolling](./03-touchpad-natural-scroll/)
-* **Problem:** Default touchpad scrolling moves the viewport inversely to modern smartphone/touchpad conventions.
-* **Fix:** Injects `touchpad.natural_scroll = true` and `sensitivity = 1.0` into Hyprland input configuration.
+### [03. Touchpad Natural Scrolling & 3/4-Finger Gestures](./03-touchpad-natural-scroll/)
+* **Problem:** Default touchpad scrolling feels inverted, and default 3/4-finger gestures don't match natural workspace switching, UI-preserving fullscreen, or Windows-style continuous volume control.
+* **Fix:** Injects `touchpad.natural_scroll = true`, `sensitivity = 1.0`, reversed 3-finger workspace swipes, 3-finger up/down fullscreen toggle (keeping app UI), 4-finger vertical continuous volume control, and 4-finger pinch-in launcher into Hyprland input configuration.
 * **Key Files:**
   * `input-snippet.lua` -> `~/.config/hypr/input.lua`
 

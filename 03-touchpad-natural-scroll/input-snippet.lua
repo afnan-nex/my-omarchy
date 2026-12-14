@@ -1,3 +1,4 @@
+-- Natural (inverse) scrolling and sensitivity
 hl.config({
   input = {
     sensitivity = 1.0,
@@ -6,3 +7,62 @@ hl.config({
     },
   },
 })
+
+-- BEGIN my-omarchy 03-touchpad-gestures
+-- Three-finger workspace swipe, reversed from the Omarchy default:
+-- swipe left for the next workspace, swipe right for the previous one.
+hl.gesture({ fingers = 3, direction = "left", action = "unset" })
+hl.gesture({ fingers = 3, direction = "right", action = "unset" })
+hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
+hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
+
+-- Three fingers up: full screen the window, exactly like SUPER + F (it fills
+-- the screen over the bar and gaps, while the window keeps its own UI).
+-- Three fingers down: leave full screen.
+hl.gesture({ fingers = 3, direction = "up", action = "unset" })
+hl.gesture({ fingers = 3, direction = "down", action = "unset" })
+hl.gesture({ fingers = 3, direction = "up", action = function()
+  hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 2, client = 0 }))
+end })
+hl.gesture({ fingers = 3, direction = "down", action = function()
+  hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0 }))
+end })
+
+-- Four fingers up and down: continuous Windows-style volume control with the Omarchy OSD.
+hl.gesture({ fingers = 4, direction = "down", action = "unset" })
+do
+  local volume_acc = 0
+  local step_px = 15 -- pixels of vertical drag per 5% volume step (~300px for 0-100%)
+
+  hl.gesture({
+    fingers = 4,
+    direction = "vertical",
+    action = {
+      start = function()
+        volume_acc = 0
+      end,
+      update = function(ev)
+        if not ev or not ev.delta then return end
+        volume_acc = volume_acc + ev.delta.y
+        local steps = 0
+        while volume_acc <= -step_px and steps < 5 do
+          hl.dispatch(hl.dsp.global("omarchy:audio.raise"))
+          volume_acc = volume_acc + step_px
+          steps = steps + 1
+        end
+        while volume_acc >= step_px and steps < 5 do
+          hl.dispatch(hl.dsp.global("omarchy:audio.lower"))
+          volume_acc = volume_acc - step_px
+          steps = steps + 1
+        end
+      end,
+      finish = function()
+        volume_acc = 0
+      end,
+    },
+  })
+end
+
+-- Four-finger pinch in: open the Omarchy launcher.
+hl.gesture({ fingers = 4, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:menu.root")) end })
+-- END my-omarchy 03-touchpad-gestures

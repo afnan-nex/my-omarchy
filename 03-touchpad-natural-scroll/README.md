@@ -1,12 +1,20 @@
-# 03 - Touchpad Natural Scrolling & Sensitivity
+# 03 - Touchpad Natural Scrolling, Sensitivity & Gestures
 
 ## Problem
-By default, trackpad/touchpad scrolling on Linux moves the viewport rather than moving the content (traditional wheel behavior). For users accustomed to smartphones, macOS, or modern laptops, scrolling with two fingers feels inverted and unnatural.
+1. By default, trackpad/touchpad scrolling on Linux moves the viewport rather than moving the content (traditional wheel behavior), which feels inverted on modern laptops.
+2. Omarchy's default 3- and 4-finger gestures differ from natural/Windows-style workflows (workspace swipe direction, fullscreen keeping browser/app UI, continuous volume adjustment, and launcher pinch).
 
 ## Solution
 In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We configure:
-- `natural_scroll = true`: Two-finger swipe up moves content up, two-finger swipe down moves content down (matching modern touchscreen conventions).
-- `sensitivity = 1.0`: Normalized 1:1 cursor speed.
+- **Natural Scrolling & Sensitivity**:
+  - `natural_scroll = true`: Two-finger swipe up moves content up, swipe down moves content down.
+  - `sensitivity = 1.0`: Normalized 1:1 cursor speed.
+- **3-Finger Gestures** (unsetting Omarchy's defaults first):
+  - **Swipe Left / Right**: Switch to next (`r+1`) / previous (`r-1`) workspace.
+  - **Swipe Up / Down**: Enter / leave fullscreen (`fullscreen_state` with `internal = 2, client = 0` so apps like Chrome keep their UI/tabs).
+- **4-Finger Gestures**:
+  - **Drag Up / Down** (unsetting default 4-finger down fullscreen): Continuous Windows-style volume control (`omarchy:audio.raise` / `omarchy:audio.lower` every `15` px of vertical movement) with the Omarchy OSD.
+  - **Pinch In**: Open the Omarchy launcher (`omarchy:menu.root`).
 
 ---
 
@@ -17,7 +25,7 @@ Run from the repository root:
 ./03-touchpad-natural-scroll/apply.sh
 ```
 
-To revert to reverse/traditional scrolling:
+To revert to standard scrolling and default gestures:
 ```bash
 ./03-touchpad-natural-scroll/revert.sh
 ```
@@ -27,17 +35,7 @@ To revert to reverse/traditional scrolling:
 ## 🛠️ Manual Instructions
 
 1. Open `~/.config/hypr/input.lua` in your editor.
-2. Add or update the `hl.config` block:
-   ```lua
-   hl.config({
-     input = {
-       sensitivity = 1.0,
-       touchpad = {
-         natural_scroll = true,
-       },
-     },
-   })
-   ```
+2. Add the snippet from [`input-snippet.lua`](./input-snippet.lua).
 3. Save the file. Hyprland hot-reloads automatically, or you can run:
    ```bash
    hyprctl reload
