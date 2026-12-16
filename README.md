@@ -25,7 +25,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **07** | **[Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)** | `./07-numlock-off-by-default/apply.sh` |
 | **08** | **[Notification Close Button](./08-notification-close-button/)** | `./08-notification-close-button/apply.sh` |
 | **09** | **[Elegant Dark Cursor Theme](./09-elegant-cursor/)** | `./09-elegant-cursor/apply.sh` |
-| **10** | **[Swap OCR & Color Picker Keys](./10-swap-ocr-colorpicker/)** | `./10-swap-ocr-colorpicker/apply.sh` |
+| **10** | **[Print Screen Hold for OCR](./10-print-hold-ocr/)** | `./10-print-hold-ocr/apply.sh` |
 
 ---
 
@@ -88,9 +88,9 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
   * `Elegant-Dark/` -> `~/.local/share/icons/Elegant-Dark/`
   * `looknfeel.lua` env vars -> `~/.config/hypr/looknfeel.lua`
 
-### [10. Swap OCR & Color Picker Keybindings](./10-swap-ocr-colorpicker/)
-* **Problem:** Omarchy binds `Super+Print` to Color picker and `Super+Ctrl+Print` to screen text OCR.
-* **Fix:** Rebinds `Super+Print` to OCR (`omarchy-capture-text`) and `Super+Ctrl+Print` to Color picker (`hyprpicker`).
+### [10. Print Screen: Tap for Screenshot, Hold 1s for OCR](./10-print-hold-ocr/)
+* **Problem:** `Print` only takes screenshots, while OCR requires `Super+Ctrl+Print`.
+* **Fix:** Rebinds `Print` with `o.bind_hold` + a 1-second timer so tapping `Print` takes a screenshot and holding `Print` for 1 second triggers screen OCR (`omarchy-capture-text`).
 * **Key Files:**
   * `bindings.lua` -> `~/.config/hypr/bindings.lua`
 
@@ -108,5 +108,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./07-numlock-off-by-default/revert.sh
 ./08-notification-close-button/revert.sh
 ./09-elegant-cursor/revert.sh
-./10-swap-ocr-colorpicker/revert.sh
+./10-print-hold-ocr/revert.sh
 ```
