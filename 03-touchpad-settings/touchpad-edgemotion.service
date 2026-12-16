@@ -1,0 +1,12 @@
+[Unit]
+Description=Touchpad EdgeMotion virtual mouse daemon
+After=systemd-udevd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/touchpad-edgemotion
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

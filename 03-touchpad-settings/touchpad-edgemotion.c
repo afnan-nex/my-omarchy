@@ -1,0 +1,278 @@
+#define _GNU_SOURCE
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/input.h>
+#include <linux/uinput.h>
+#include <poll.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <time.h>
+#include <unistd.h>
+
+#define BITS_PER_LONG (sizeof(unsigned long) * 8)
+#define NBITS(x) ((((x)-1) / BITS_PER_LONG) + 1)
+#define TEST_BIT(bit, arr) ((arr[(bit) / BITS_PER_LONG] >> ((bit) % BITS_PER_LONG)) & 1UL)
+
+static uint64_t now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000ULL);
+}
+
+static bool str_contains_ci(const char *hay, const char *needle) {
+    size_t nlen = strlen(needle);
+    for (const char *p = hay; *p; p++) {
+        if (strncasecmp(p, needle, nlen) == 0)
+            return true;
+    }
+    return false;
+}
+
+static int find_touchpad(struct input_absinfo *abs_x, struct input_absinfo *abs_y) {
+    DIR *d = opendir("/dev/input");
+    if (!d)
+        return -1;
+
+    struct dirent *ent;
+    int found_fd = -1;
+    while ((ent = readdir(d)) != NULL) {
+        if (strncmp(ent->d_name, "event", 5) != 0)
+            continue;
+        char path[300];
+        snprintf(path, sizeof(path), "/dev/input/%s", ent->d_name);
+        int fd = open(path, O_RDONLY | O_NONBLOCK);
+        if (fd < 0)
+            continue;
+
+        char name[256] = {0};
+        if (ioctl(fd, EVIOCGNAME(sizeof(name)), name) < 0) {
+            close(fd);
+            continue;
+        }
+        if (!str_contains_ci(name, "touchpad") && !str_contains_ci(name, "trackpad")) {
+            close(fd);
+            continue;
+        }
+
+        unsigned long evbits[NBITS(EV_MAX)] = {0};
+        unsigned long absbits[NBITS(ABS_MAX)] = {0};
+        unsigned long keybits[NBITS(KEY_MAX)] = {0};
+        if (ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits) < 0 ||
+            !TEST_BIT(EV_ABS, evbits) || !TEST_BIT(EV_KEY, evbits)) {
+            close(fd);
+            continue;
+        }
+        ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(absbits)), absbits);
+        ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(keybits)), keybits);
+        if (!TEST_BIT(ABS_X, absbits) || !TEST_BIT(ABS_Y, absbits) ||
+            !TEST_BIT(BTN_TOOL_FINGER, keybits)) {
+            close(fd);
+            continue;
+        }
+
+        if (ioctl(fd, EVIOCGABS(ABS_X), abs_x) < 0 ||
+            ioctl(fd, EVIOCGABS(ABS_Y), abs_y) < 0) {
+            close(fd);
+            continue;
+        }
+
+        fprintf(stderr, "touchpad-edgemotion: attached %s (%s) X=[%d..%d] Y=[%d..%d]\n",
+                path, name, abs_x->minimum, abs_x->maximum, abs_y->minimum, abs_y->maximum);
+        found_fd = fd;
+        break;
+    }
+    closedir(d);
+    return found_fd;
+}
+
+static int create_uinput_mouse(void) {
+    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (fd < 0)
+        return -1;
+
+    ioctl(fd, UI_SET_EVBIT, EV_REL);
+    ioctl(fd, UI_SET_RELBIT, REL_X);
+    ioctl(fd, UI_SET_RELBIT, REL_Y);
+    ioctl(fd, UI_SET_EVBIT, EV_KEY);
+    ioctl(fd, UI_SET_KEYBIT, BTN_LEFT);
+    ioctl(fd, UI_SET_EVBIT, EV_SYN);
+
+    struct uinput_setup usetup;
+    memset(&usetup, 0, sizeof(usetup));
+    usetup.id.bustype = BUS_VIRTUAL;
+    usetup.id.vendor = 0x1234;
+    usetup.id.product = 0x5678;
+    snprintf(usetup.name, UINPUT_MAX_NAME_SIZE, "Touchpad EdgeMotion Virtual Mouse");
+
+    if (ioctl(fd, UI_DEV_SETUP, &usetup) < 0 || ioctl(fd, UI_DEV_CREATE) < 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static void emit_rel(int ufd, int dx, int dy) {
+    struct input_event ev[3];
+    memset(ev, 0, sizeof(ev));
+    int n = 0;
+    if (dx != 0) {
+        ev[n].type = EV_REL;
+        ev[n].code = REL_X;
+        ev[n].value = dx;
+        n++;
+    }
+    if (dy != 0) {
+        ev[n].type = EV_REL;
+        ev[n].code = REL_Y;
+        ev[n].value = dy;
+        n++;
+    }
+    if (n == 0)
+        return;
+    ev[n].type = EV_SYN;
+    ev[n].code = SYN_REPORT;
+    ev[n].value = 0;
+    n++;
+    ssize_t unused = write(ufd, ev, (size_t)n * sizeof(struct input_event));
+    (void)unused;
+}
+
+static int edge_speed(int val, int min_v, int max_v) {
+    int span = max_v - min_v;
+    if (span <= 0)
+        return 0;
+    int margin = (span * 8) / 100; // outer 8% edge zone
+    if (margin < 10)
+        margin = 10;
+
+    if (val < min_v + margin) {
+        double depth = (double)((min_v + margin) - val) / (double)margin;
+        if (depth > 1.0) depth = 1.0;
+        return -(int)(4.0 + depth * 10.0);
+    }
+    if (val > max_v - margin) {
+        double depth = (double)(val - (max_v - margin)) / (double)margin;
+        if (depth > 1.0) depth = 1.0;
+        return (int)(4.0 + depth * 10.0);
+    }
+    return 0;
+}
+
+int main(void) {
+    int ufd = create_uinput_mouse();
+    if (ufd < 0) {
+        perror("touchpad-edgemotion: /dev/uinput");
+        return 1;
+    }
+
+    for (;;) {
+        struct input_absinfo abs_x, abs_y;
+        int tfd = find_touchpad(&abs_x, &abs_y);
+        if (tfd < 0) {
+            sleep(2);
+            continue;
+        }
+
+        int cur_x = (abs_x.minimum + abs_x.maximum) / 2;
+        int cur_y = (abs_y.minimum + abs_y.maximum) / 2;
+        bool btn_left = false;
+        bool f1 = false, f2 = false, f3 = false, f4 = false;
+
+        // Tap-and-drag state tracking
+        bool prev_f1 = false;
+        bool tap_down = false;
+        bool tap_dragging = false;
+        uint64_t tap_down_ms = 0;
+        uint64_t tap_up_ms = 0;
+        int tap_start_x = 0, tap_start_y = 0;
+
+        for (;;) {
+            bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4;
+            struct pollfd pfd = { .fd = tfd, .events = POLLIN, .revents = 0 };
+            int pr = poll(&pfd, 1, active_drag ? 16 : 250);
+            if (pr < 0) {
+                if (errno == EINTR)
+                    continue;
+                break;
+            }
+            if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))
+                break;
+
+            if (pfd.revents & POLLIN) {
+                struct input_event ev;
+                ssize_t r;
+                while ((r = read(tfd, &ev, sizeof(ev))) == (ssize_t)sizeof(ev)) {
+                    if (ev.type == EV_ABS) {
+                        if (ev.code == ABS_X || ev.code == ABS_MT_POSITION_X)
+                            cur_x = ev.value;
+                        else if (ev.code == ABS_Y || ev.code == ABS_MT_POSITION_Y)
+                            cur_y = ev.value;
+                    } else if (ev.type == EV_KEY) {
+                        if (ev.code == BTN_LEFT)
+                            btn_left = (ev.value != 0);
+                        else if (ev.code == BTN_TOOL_FINGER)
+                            f1 = (ev.value != 0);
+                        else if (ev.code == BTN_TOOL_DOUBLETAP)
+                            f2 = (ev.value != 0);
+                        else if (ev.code == BTN_TOOL_TRIPLETAP)
+                            f3 = (ev.value != 0);
+                        else if (ev.code == BTN_TOOL_QUADTAP)
+                            f4 = (ev.value != 0);
+                    } else if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
+                        uint64_t t = now_ms();
+                        if (f1 && !prev_f1 && !f2 && !f3 && !f4) {
+                            if (tap_up_ms != 0 && (t - tap_up_ms) <= 280) {
+                                tap_dragging = true;
+                                tap_up_ms = 0;
+                            } else {
+                                tap_down = true;
+                                tap_down_ms = t;
+                                tap_start_x = cur_x;
+                                tap_start_y = cur_y;
+                            }
+                        } else if (!f1 && prev_f1) {
+                            if (tap_dragging) {
+                                tap_dragging = false;
+                            } else if (tap_down && (t - tap_down_ms) <= 220) {
+                                int span_x = abs_x.maximum - abs_x.minimum;
+                                int span_y = abs_y.maximum - abs_y.minimum;
+                                if (abs(cur_x - tap_start_x) < span_x / 20 &&
+                                    abs(cur_y - tap_start_y) < span_y / 20) {
+                                    tap_up_ms = t;
+                                }
+                            }
+                            tap_down = false;
+                        }
+                        if (f2 || f3 || f4) {
+                            tap_down = false;
+                            tap_dragging = false;
+                            tap_up_ms = 0;
+                        }
+                        prev_f1 = f1;
+                    }
+                }
+                if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK)
+                    break;
+            }
+
+            if ((btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4) {
+                int dx = edge_speed(cur_x, abs_x.minimum, abs_x.maximum);
+                int dy = edge_speed(cur_y, abs_y.minimum, abs_y.maximum);
+                if (dx != 0 || dy != 0)
+                    emit_rel(ufd, dx, dy);
+            }
+        }
+
+        close(tfd);
+        sleep(1);
+    }
+
+    ioctl(ufd, UI_DEV_DESTROY);
+    close(ufd);
+    return 0;
+}

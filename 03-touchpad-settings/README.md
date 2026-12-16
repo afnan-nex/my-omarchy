@@ -33,6 +33,16 @@ To revert to standard scrolling and default gestures:
 ./03-touchpad-settings/revert.sh
 ```
 
+### EdgeMotion Daemon (Optional)
+For Windows Synaptics/ELAN-style **EdgeMotion** (auto-moving the cursor when holding your finger at the touchpad edge/corner while dragging):
+```bash
+./03-touchpad-settings/install-edgemotion.sh
+```
+To remove the EdgeMotion service:
+```bash
+./03-touchpad-settings/revert-edgemotion.sh
+```
+
 ---
 
 ## 🛠️ Manual Instructions
