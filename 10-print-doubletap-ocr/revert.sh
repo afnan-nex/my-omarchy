@@ -2,13 +2,13 @@
 set -euo pipefail
 
 BINDINGS_FILE="$HOME/.config/hypr/bindings.lua"
-BEGIN_MARKER="-- BEGIN my-omarchy 10-print-hold-ocr"
-END_MARKER="-- END my-omarchy 10-print-hold-ocr"
+BEGIN_MARKER="-- BEGIN my-omarchy 10-print-doubletap-ocr"
+END_MARKER="-- END my-omarchy 10-print-doubletap-ocr"
 
 if [ -f "$BINDINGS_FILE" ] && grep -qF -- "$BEGIN_MARKER" "$BINDINGS_FILE"; then
   echo "==> Backing up $BINDINGS_FILE..."
   cp "$BINDINGS_FILE" "${BINDINGS_FILE}.bak.$(date +%s)"
-  echo "==> Removing Print Screen hold-for-OCR binding from $BINDINGS_FILE..."
+  echo "==> Removing Print Screen double-tap OCR binding from $BINDINGS_FILE..."
   sed -i "/^${BEGIN_MARKER}$/,/^${END_MARKER}$/d" "$BINDINGS_FILE"
 fi
 

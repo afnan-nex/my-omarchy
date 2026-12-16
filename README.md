@@ -25,7 +25,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **07** | **[Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)** | `./07-numlock-off-by-default/apply.sh` |
 | **08** | **[Notification Close Button](./08-notification-close-button/)** | `./08-notification-close-button/apply.sh` |
 | **09** | **[Elegant Dark Cursor Theme](./09-elegant-cursor/)** | `./09-elegant-cursor/apply.sh` |
-| **10** | **[Print Screen Hold for OCR](./10-print-hold-ocr/)** | `./10-print-hold-ocr/apply.sh` |
+| **10** | **[Print Screen Double-Tap for OCR](./10-print-doubletap-ocr/)** | `./10-print-doubletap-ocr/apply.sh` |
 
 ---
 
@@ -88,9 +88,9 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
   * `Elegant-Dark/` -> `~/.local/share/icons/Elegant-Dark/`
   * `looknfeel.lua` env vars -> `~/.config/hypr/looknfeel.lua`
 
-### [10. Print Screen: Tap for Screenshot, Hold 1s for OCR](./10-print-hold-ocr/)
-* **Problem:** `Print` only takes screenshots, while OCR requires `Super+Ctrl+Print`.
-* **Fix:** Rebinds `Print` with `o.bind_hold` + a 1-second timer so tapping `Print` takes a screenshot and holding `Print` for 1 second triggers screen OCR (`omarchy-capture-text`).
+### [10. Print Screen: Single-Tap for Screenshot, Double-Tap for OCR](./10-print-doubletap-ocr/)
+* **Problem:** `Print` only takes screenshots, while OCR requires `Super+Ctrl+Print` (and many laptop `PrtSc` keys send instant press+release pulses, preventing hold detection).
+* **Fix:** Rebinds `Print` with a 300ms `hl.timer` so a single tap takes a screenshot and a quick double-tap launches screen OCR (`omarchy-capture-text`).
 * **Key Files:**
   * `bindings.lua` -> `~/.config/hypr/bindings.lua`
 
@@ -108,5 +108,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./07-numlock-off-by-default/revert.sh
 ./08-notification-close-button/revert.sh
 ./09-elegant-cursor/revert.sh
-./10-print-hold-ocr/revert.sh
+./10-print-doubletap-ocr/revert.sh
 ```
