@@ -142,10 +142,10 @@ static void emit_rel(int ufd, int dx, int dy) {
     (void)unused;
 }
 
-static int edge_speed(int val, int min_v, int max_v) {
+static double edge_speed(int val, int min_v, int max_v) {
     int span = max_v - min_v;
     if (span <= 0)
-        return 0;
+        return 0.0;
     int margin = (span * 8) / 100; // outer 8% edge zone
     if (margin < 10)
         margin = 10;
@@ -153,14 +153,14 @@ static int edge_speed(int val, int min_v, int max_v) {
     if (val < min_v + margin) {
         double depth = (double)((min_v + margin) - val) / (double)margin;
         if (depth > 1.0) depth = 1.0;
-        return -(int)(4.0 + depth * 10.0);
+        return -(1.5 + depth * 3.5);
     }
     if (val > max_v - margin) {
         double depth = (double)(val - (max_v - margin)) / (double)margin;
         if (depth > 1.0) depth = 1.0;
-        return (int)(4.0 + depth * 10.0);
+        return 1.5 + depth * 3.5;
     }
-    return 0;
+    return 0.0;
 }
 
 int main(void) {
@@ -190,6 +190,7 @@ int main(void) {
         uint64_t tap_down_ms = 0;
         uint64_t tap_up_ms = 0;
         int tap_start_x = 0, tap_start_y = 0;
+        double acc_x = 0.0, acc_y = 0.0;
 
         for (;;) {
             bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4;
@@ -261,10 +262,17 @@ int main(void) {
             }
 
             if ((btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4) {
-                int dx = edge_speed(cur_x, abs_x.minimum, abs_x.maximum);
-                int dy = edge_speed(cur_y, abs_y.minimum, abs_y.maximum);
+                acc_x += edge_speed(cur_x, abs_x.minimum, abs_x.maximum);
+                acc_y += edge_speed(cur_y, abs_y.minimum, abs_y.maximum);
+                int dx = (int)acc_x;
+                int dy = (int)acc_y;
+                acc_x -= dx;
+                acc_y -= dy;
                 if (dx != 0 || dy != 0)
                     emit_rel(ufd, dx, dy);
+            } else {
+                acc_x = 0.0;
+                acc_y = 0.0;
             }
         }
 
