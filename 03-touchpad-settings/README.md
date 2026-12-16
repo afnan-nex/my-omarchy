@@ -6,9 +6,10 @@
 
 ## Solution
 In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We configure:
-- **Natural Scrolling & Sensitivity**:
+- **Natural Scrolling, Sensitivity & Drag Lock**:
   - `natural_scroll = true`: Two-finger swipe up moves content up, swipe down moves content down.
   - `sensitivity = 1.0`: Normalized 1:1 cursor speed.
+  - `drag_lock = 1`: Keeps tap-and-drag active briefly when you lift your finger at the edge/corner of the touchpad so you can reposition and keep dragging without dropping the item.
 - **3-Finger Gestures** (unsetting Omarchy's defaults first):
   - **Swipe Left / Right**: Live-slide between workspaces under your fingers (`action = "workspace"` with sliding `workspaces` animation enabled and `workspace_swipe_use_r = true` so empty workspaces aren't skipped).
   - **Swipe Up / Down**: Enter / leave fullscreen (`fullscreen_state` with `internal = 2, client = 0` so apps like Chrome keep their UI/tabs).

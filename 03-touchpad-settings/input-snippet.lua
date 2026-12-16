@@ -1,9 +1,10 @@
--- Natural (inverse) scrolling and sensitivity
+-- Natural (inverse) scrolling, sensitivity, and drag lock
 hl.config({
   input = {
     sensitivity = 1.0,
     touchpad = {
       natural_scroll = true,
+      drag_lock = 1,
     },
   },
 })
