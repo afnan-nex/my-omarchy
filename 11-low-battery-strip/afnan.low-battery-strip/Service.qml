@@ -10,6 +10,7 @@ Item {
   property var shell: null
 
   readonly property int threshold: 30
+  readonly property int pulseThreshold: 20
   readonly property int criticalThreshold: 10
   readonly property var battery: UPower.displayDevice
   readonly property int percent: (battery && battery.isPresent)
@@ -17,6 +18,7 @@ Item {
     : 100
   readonly property bool discharging: !!(battery && battery.isPresent && battery.state === UPowerDeviceState.Discharging)
   readonly property bool showStrip: discharging && percent <= threshold
+  readonly property bool pulsing: showStrip && percent <= pulseThreshold
   readonly property bool critical: showStrip && percent <= criticalThreshold
 
   Variants {
@@ -49,8 +51,9 @@ Item {
         readonly property int pulseMs: Style.duration(root.critical ? 500 : 1400)
 
         SequentialAnimation on opacity {
-          running: root.showStrip && borderRect.pulseMs > 0
+          running: root.pulsing && borderRect.pulseMs > 0
           loops: Animation.Infinite
+          onRunningChanged: if (!running) borderRect.opacity = 0.5
 
           NumberAnimation {
             from: 0.15
