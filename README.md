@@ -26,6 +26,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **08** | **[Notification Close Button](./08-notification-close-button/)** | `./08-notification-close-button/apply.sh` |
 | **09** | **[Elegant Dark Cursor Theme](./09-elegant-cursor/)** | `./09-elegant-cursor/apply.sh` |
 | **10** | **[Print Screen Double-Tap for OCR](./10-print-doubletap-ocr/)** | `./10-print-doubletap-ocr/apply.sh` |
+| **11** | **[Low Battery Red Strip (<= 30%)](./11-low-battery-strip/)** | `./11-low-battery-strip/apply.sh` |
 
 ---
 
@@ -94,6 +95,12 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `bindings.lua` -> `~/.config/hypr/bindings.lua`
 
+### [11. Low Battery Red Strip (<= 30%)](./11-low-battery-strip/)
+* **Problem:** Low battery notifications are easy to miss while focused or fullscreen.
+* **Fix:** Adds an Omarchy shell service plugin (`afnan.low-battery-strip`) that displays a click-through 4px red strip across the top of the screen when discharging at `<= 30%`, disappearing immediately when plugged in or above 30%.
+* **Key Files:**
+  * `afnan.low-battery-strip/` -> `~/.config/omarchy/plugins/afnan.low-battery-strip/`
+
 ---
 
 ## 🔄 How to Revert
@@ -109,4 +116,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./08-notification-close-button/revert.sh
 ./09-elegant-cursor/revert.sh
 ./10-print-doubletap-ocr/revert.sh
+./11-low-battery-strip/revert.sh
 ```

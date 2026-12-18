@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "afnan.low-battery-strip",
+  "name": "Low Battery Red Strip",
+  "version": "1.0.0",
+  "author": "afnan",
+  "description": "Shows a red strip at the top of the screen when discharging at or below 30% battery",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
