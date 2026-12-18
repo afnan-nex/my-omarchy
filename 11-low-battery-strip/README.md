@@ -9,7 +9,7 @@ Installs an Omarchy shell service plugin (`afnan.low-battery-strip`) that render
 - Charge level is **30% or below**:
   - **21%–30%**: Steady 2px red border at 50% opacity.
   - **11%–20%**: Slow fade-in / fade-out loop.
-  - **0%–10%**: Fast fade-in / fade-out loop.
+  - **0%–10%**: Fast flashing (`180ms` on/off).
 
 It automatically disappears as soon as you plug in the charger or when battery rises above 30%.
 
