@@ -25,9 +25,9 @@ Item {
       screen: modelData
       visible: root.showStrip
       anchors.top: true
+      anchors.bottom: true
       anchors.left: true
       anchors.right: true
-      implicitHeight: 4
       color: "transparent"
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.namespace: "omarchy-low-battery-strip"
@@ -37,7 +37,10 @@ Item {
 
       Rectangle {
         anchors.fill: parent
-        color: "#ff3b30"
+        color: "transparent"
+        border.width: 2
+        border.color: "#ff3b30"
+        opacity: 0.5
       }
     }
   }
