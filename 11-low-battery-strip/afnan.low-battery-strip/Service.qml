@@ -38,7 +38,7 @@ Item {
       Rectangle {
         anchors.fill: parent
         color: "transparent"
-        border.width: 2
+        border.width: 1
         border.color: "#ff3b30"
         opacity: 0.5
       }
