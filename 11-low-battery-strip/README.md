@@ -4,9 +4,9 @@
 Low battery notifications can be missed when focused on work or fullscreen apps.
 
 ## Solution
-Installs an Omarchy shell service plugin (`afnan.low-battery-strip`) that renders a click-through 2px **red border strip** at 50% opacity around all four edges of every screen whenever:
+Installs an Omarchy shell service plugin (`afnan.low-battery-strip`) that renders a click-through 2px **pulsing red border strip** around all four edges of every screen whenever:
 - Battery is **discharging** (`UPowerDeviceState.Discharging`), **and**
-- Charge level is **30% or below**.
+- Charge level is **30% or below** (slow fade-in / fade-out loop at `11%–30%`, faster pulse at `<= 10%`).
 
 It automatically disappears as soon as you plug in the charger or when battery rises above 30%.
 

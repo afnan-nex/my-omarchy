@@ -97,7 +97,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 
 ### [11. Low Battery Red Strip (<= 30%)](./11-low-battery-strip/)
 * **Problem:** Low battery notifications are easy to miss while focused or fullscreen.
-* **Fix:** Adds an Omarchy shell service plugin (`afnan.low-battery-strip`) that displays a click-through 2px red border strip at 50% opacity around all four edges of the screen when discharging at `<= 30%`, disappearing immediately when plugged in or above 30%.
+* **Fix:** Adds an Omarchy shell service plugin (`afnan.low-battery-strip`) that displays a click-through 2px pulsing red border strip around all four edges of the screen when discharging at `<= 30%` (slow fade loop, speeding up at `<= 10%`), disappearing immediately when plugged in or above 30%.
 * **Key Files:**
   * `afnan.low-battery-strip/` -> `~/.config/omarchy/plugins/afnan.low-battery-strip/`
 
