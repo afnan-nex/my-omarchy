@@ -187,6 +187,7 @@ int main(void) {
         bool prev_f1 = false;
         bool tap_down = false;
         bool tap_dragging = false;
+        bool was_in_interior = false;
         uint64_t tap_down_ms = 0;
         uint64_t tap_up_ms = 0;
         int tap_start_x = 0, tap_start_y = 0;
@@ -226,32 +227,46 @@ int main(void) {
                             f4 = (ev.value != 0);
                     } else if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
                         uint64_t t = now_ms();
+                        int span_x = abs_x.maximum - abs_x.minimum;
+                        int span_y = abs_y.maximum - abs_y.minimum;
+                        bool in_edge = (edge_speed(cur_x, abs_x.minimum, abs_x.maximum) != 0.0 ||
+                                        edge_speed(cur_y, abs_y.minimum, abs_y.maximum) != 0.0);
+
                         if (f1 && !prev_f1 && !f2 && !f3 && !f4) {
-                            if (tap_up_ms != 0 && (t - tap_up_ms) <= 280) {
+                            was_in_interior = !in_edge;
+                            if (tap_up_ms != 0 && (t - tap_up_ms) <= 220 &&
+                                abs(cur_x - tap_start_x) < span_x / 10 &&
+                                abs(cur_y - tap_start_y) < span_y / 10 &&
+                                !in_edge) {
                                 tap_dragging = true;
                                 tap_up_ms = 0;
                             } else {
+                                tap_up_ms = 0;
                                 tap_down = true;
                                 tap_down_ms = t;
                                 tap_start_x = cur_x;
                                 tap_start_y = cur_y;
                             }
+                        } else if (f1 && !f2 && !f3 && !f4) {
+                            if (!in_edge)
+                                was_in_interior = true;
                         } else if (!f1 && prev_f1) {
                             if (tap_dragging) {
                                 tap_dragging = false;
-                            } else if (tap_down && (t - tap_down_ms) <= 220) {
-                                int span_x = abs_x.maximum - abs_x.minimum;
-                                int span_y = abs_y.maximum - abs_y.minimum;
+                            } else if (tap_down && (t - tap_down_ms) >= 20 && (t - tap_down_ms) <= 200) {
                                 if (abs(cur_x - tap_start_x) < span_x / 20 &&
-                                    abs(cur_y - tap_start_y) < span_y / 20) {
+                                    abs(cur_y - tap_start_y) < span_y / 20 &&
+                                    !in_edge) {
                                     tap_up_ms = t;
                                 }
                             }
                             tap_down = false;
+                            was_in_interior = false;
                         }
                         if (f2 || f3 || f4) {
                             tap_down = false;
                             tap_dragging = false;
+                            was_in_interior = false;
                             tap_up_ms = 0;
                         }
                         prev_f1 = f1;
@@ -261,7 +276,7 @@ int main(void) {
                     break;
             }
 
-            if ((btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4) {
+            if ((btn_left || tap_dragging) && was_in_interior && f1 && !f2 && !f3 && !f4) {
                 acc_x += edge_speed(cur_x, abs_x.minimum, abs_x.maximum);
                 acc_y += edge_speed(cur_y, abs_y.minimum, abs_y.maximum);
                 int dx = (int)acc_x;
