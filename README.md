@@ -27,6 +27,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **09** | **[Elegant Dark Cursor Theme](./09-elegant-cursor/)** | `./09-elegant-cursor/apply.sh` |
 | **10** | **[Print Screen Double-Tap for OCR](./10-print-doubletap-ocr/)** | `./10-print-doubletap-ocr/apply.sh` |
 | **11** | **[Low Battery Red Strip (<= 30%)](./11-low-battery-strip/)** | `./11-low-battery-strip/apply.sh` |
+| **12** | **[Enable Gemini in Chrome (`Alt+G`)](./12-chrome-gemini/)** | `./12-chrome-gemini/apply.sh` |
 
 ---
 
@@ -101,6 +102,13 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `afnan.low-battery-strip/` -> `~/.config/omarchy/plugins/afnan.low-battery-strip/`
 
+### [12. Enable Gemini in Chrome (`Alt + G`)](./12-chrome-gemini/)
+* **Problem:** Gemini in Chrome (Glic) is disabled on Linux / unsupported regions by default.
+* **Fix:** Adds `Glic,GlicSidePanel` to `~/.config/chrome-flags.conf` and patches `~/.config/google-chrome/Local State` (`variations_country = "us"`, `is_glic_eligible = true`, `glic.launcher_enabled = true`) so you can press `Alt + G` in Chrome.
+* **Key Files:**
+  * `chrome-flags.conf` -> `~/.config/chrome-flags.conf`
+  * `Local State` -> `~/.config/google-chrome/Local State`
+
 ---
 
 ## 🔄 How to Revert
@@ -117,4 +125,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./09-elegant-cursor/revert.sh
 ./10-print-doubletap-ocr/revert.sh
 ./11-low-battery-strip/revert.sh
+./12-chrome-gemini/revert.sh
 ```
