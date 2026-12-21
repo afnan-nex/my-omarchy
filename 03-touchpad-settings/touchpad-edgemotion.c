@@ -217,6 +217,7 @@ int main(void) {
         bool q_moved = false;
         uint64_t q_down_ms = 0;
         int q_start_x = 0, q_start_y = 0;
+        int mt_slot = 0;
 
         for (;;) {
             bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4;
@@ -235,9 +236,11 @@ int main(void) {
                 ssize_t r;
                 while ((r = read(tfd, &ev, sizeof(ev))) == (ssize_t)sizeof(ev)) {
                     if (ev.type == EV_ABS) {
-                        if (ev.code == ABS_X || ev.code == ABS_MT_POSITION_X)
+                        if (ev.code == ABS_MT_SLOT)
+                            mt_slot = ev.value;
+                        else if (ev.code == ABS_X || (ev.code == ABS_MT_POSITION_X && mt_slot == 0))
                             cur_x = ev.value;
-                        else if (ev.code == ABS_Y || ev.code == ABS_MT_POSITION_Y)
+                        else if (ev.code == ABS_Y || (ev.code == ABS_MT_POSITION_Y && mt_slot == 0))
                             cur_y = ev.value;
                     } else if (ev.type == EV_KEY) {
                         if (ev.code == BTN_LEFT)
@@ -258,7 +261,7 @@ int main(void) {
                         bool in_edge = (edge_speed(cur_x, abs_x.minimum, abs_x.maximum) != 0.0 ||
                                         edge_speed(cur_y, abs_y.minimum, abs_y.maximum) != 0.0);
 
-                        // 4-finger tap state machine
+                        // 4-finger tap state machine (uses slot 0 / ABS_X,Y so spread fingers don't fake motion)
                         if (any_finger && !prev_any) {
                             q_down_ms = t;
                             q_seen = f4;
@@ -266,17 +269,18 @@ int main(void) {
                             q_start_x = cur_x;
                             q_start_y = cur_y;
                         } else if (any_finger) {
-                            if (f4) {
+                            if (f4 && !q_seen) {
                                 q_seen = true;
-                            }
-                            if (q_seen && !q_moved) {
-                                if (abs(cur_x - q_start_x) > span_x / 12 ||
-                                    abs(cur_y - q_start_y) > span_y / 12) {
+                                q_start_x = cur_x;
+                                q_start_y = cur_y;
+                            } else if (q_seen && !q_moved && f4) {
+                                if (abs(cur_x - q_start_x) > span_x / 10 ||
+                                    abs(cur_y - q_start_y) > span_y / 10) {
                                     q_moved = true;
                                 }
                             }
                         } else if (!any_finger && prev_any) {
-                            if (q_seen && !q_moved && (t - q_down_ms) <= 350) {
+                            if (q_seen && !q_moved && (t - q_down_ms) <= 450) {
                                 emit_btn_task(ufd);
                             }
                             q_seen = false;
