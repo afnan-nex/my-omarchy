@@ -63,7 +63,8 @@ hl.gesture({ fingers = 3, direction = "down", action = function()
   hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0 }))
 end })
 
--- Three-finger tap (paste, SUPER + V), pinch out (copy, SUPER + C), and pinch in (clipboard history).
+-- Three-finger tap (copy, SUPER + C), four-finger tap (paste, SUPER + V via EdgeMotion daemon),
+-- and three-finger pinch in (clipboard history).
 do
   local function universal_clipboard(key)
     local mods = "CTRL"
@@ -88,13 +89,16 @@ do
     end
   end
   if #touchpads > 0 then
-    local paste = (o and o.universal_paste) or function() universal_clipboard("V") end
-    hl.bind("mouse:274", paste, {
+    hl.bind("mouse:274", function() universal_clipboard("C") end, {
       device = { inclusive = true, list = touchpads },
     })
   end
 
-  hl.gesture({ fingers = 3, direction = "pinchout", action = function() universal_clipboard("C") end })
+  local paste = (o and o.universal_paste) or function() universal_clipboard("V") end
+  hl.bind("mouse:279", paste, {
+    device = { inclusive = true, list = { "touchpad-edgemotion-virtual-mouse" } },
+  })
+
   hl.gesture({ fingers = 3, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
 end
 

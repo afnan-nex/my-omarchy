@@ -13,10 +13,10 @@ In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We
 - **3-Finger Gestures** (unsetting Omarchy's defaults first):
   - **Swipe Left / Right**: Live-slide between workspaces under your fingers (`action = "workspace"` with sliding `workspaces` animation enabled and `workspace_swipe_use_r = true` so empty workspaces aren't skipped).
   - **Swipe Up / Down**: Enter / leave fullscreen (`fullscreen_state` with `internal = 2, client = 0` so apps like Chrome keep their UI/tabs).
-  - **Tap**: Paste (`SUPER + V`, terminal-aware `CTRL+V` / `CTRL+SHIFT+V`; scoped to touchpad devices so a mouse middle-click keeps working).
-  - **Pinch Out**: Copy (`SUPER + C`, terminal-aware `CTRL+C` / `CTRL+SHIFT+C`).
+  - **Tap**: Copy (`SUPER + C`, terminal-aware `CTRL+C` / `CTRL+SHIFT+C`; scoped to touchpad devices so a mouse middle-click keeps working).
   - **Pinch In**: Toggle clipboard history (`omarchy:panel.omarchy.clipboard`).
 - **4-Finger Gestures**:
+  - **Tap**: Paste (`SUPER + V`, terminal-aware `CTRL+V` / `CTRL+SHIFT+V`; emitted as `BTN_TASK` / `mouse:279` by the EdgeMotion daemon below).
   - **Drag Up / Down** (unsetting default 4-finger down fullscreen): Continuous Windows-style volume control (`omarchy:audio.raise` / `omarchy:audio.lower` every `15` px of vertical movement) with the Omarchy OSD.
 
 ---

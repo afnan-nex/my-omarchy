@@ -100,6 +100,7 @@ static int create_uinput_mouse(void) {
     ioctl(fd, UI_SET_RELBIT, REL_Y);
     ioctl(fd, UI_SET_EVBIT, EV_KEY);
     ioctl(fd, UI_SET_KEYBIT, BTN_LEFT);
+    ioctl(fd, UI_SET_KEYBIT, BTN_TASK);
     ioctl(fd, UI_SET_EVBIT, EV_SYN);
 
     struct uinput_setup usetup;
@@ -140,6 +141,23 @@ static void emit_rel(int ufd, int dx, int dy) {
     n++;
     ssize_t unused = write(ufd, ev, (size_t)n * sizeof(struct input_event));
     (void)unused;
+}
+
+static void emit_btn_task(int ufd) {
+    struct input_event ev[2];
+    memset(ev, 0, sizeof(ev));
+    ev[0].type = EV_KEY;
+    ev[0].code = BTN_TASK;
+    ev[0].value = 1;
+    ev[1].type = EV_SYN;
+    ev[1].code = SYN_REPORT;
+    ev[1].value = 0;
+    ssize_t u1 = write(ufd, ev, sizeof(ev));
+    (void)u1;
+    usleep(10000);
+    ev[0].value = 0;
+    ssize_t u2 = write(ufd, ev, sizeof(ev));
+    (void)u2;
 }
 
 static double edge_speed(int val, int min_v, int max_v) {
@@ -193,6 +211,13 @@ int main(void) {
         int tap_start_x = 0, tap_start_y = 0;
         double acc_x = 0.0, acc_y = 0.0;
 
+        // 4-finger tap tracking -> emits BTN_TASK (mouse:279)
+        bool prev_any = false;
+        bool q_seen = false;
+        bool q_moved = false;
+        uint64_t q_down_ms = 0;
+        int q_start_x = 0, q_start_y = 0;
+
         for (;;) {
             bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4;
             struct pollfd pfd = { .fd = tfd, .events = POLLIN, .revents = 0 };
@@ -229,8 +254,35 @@ int main(void) {
                         uint64_t t = now_ms();
                         int span_x = abs_x.maximum - abs_x.minimum;
                         int span_y = abs_y.maximum - abs_y.minimum;
+                        bool any_finger = f1 || f2 || f3 || f4;
                         bool in_edge = (edge_speed(cur_x, abs_x.minimum, abs_x.maximum) != 0.0 ||
                                         edge_speed(cur_y, abs_y.minimum, abs_y.maximum) != 0.0);
+
+                        // 4-finger tap state machine
+                        if (any_finger && !prev_any) {
+                            q_down_ms = t;
+                            q_seen = f4;
+                            q_moved = false;
+                            q_start_x = cur_x;
+                            q_start_y = cur_y;
+                        } else if (any_finger) {
+                            if (f4) {
+                                q_seen = true;
+                            }
+                            if (q_seen && !q_moved) {
+                                if (abs(cur_x - q_start_x) > span_x / 12 ||
+                                    abs(cur_y - q_start_y) > span_y / 12) {
+                                    q_moved = true;
+                                }
+                            }
+                        } else if (!any_finger && prev_any) {
+                            if (q_seen && !q_moved && (t - q_down_ms) <= 350) {
+                                emit_btn_task(ufd);
+                            }
+                            q_seen = false;
+                            q_moved = false;
+                        }
+                        prev_any = any_finger;
 
                         if (f1 && !prev_f1 && !f2 && !f3 && !f4) {
                             was_in_interior = !in_edge;
