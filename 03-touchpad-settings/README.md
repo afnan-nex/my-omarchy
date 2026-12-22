@@ -23,6 +23,7 @@ In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We
   - Rest 1 finger on the touchpad and double-tap with 2 other fingers (`1 → 3 → 1 → 3 → 1`) to **close the active window** (`SUPER + W`, emitted as `BTN_EXTRA` / `mouse:276` by the EdgeMotion daemon).
 - **5-Finger Gestures**:
   - **Tap**: Open Omarchy menu (`SUPER + SPACE`, emitted as `BTN_SIDE` / `mouse:275` by the EdgeMotion daemon).
+  - **Drag Up / Down**: Continuous brightness control (`omarchy:brightness.raise` / `omarchy:brightness.lower` every `15` px of vertical movement) with the Omarchy OSD.
 
 ---
 
