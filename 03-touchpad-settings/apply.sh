@@ -122,40 +122,9 @@ do
   hl.gesture({ fingers = 3, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
 end
 
--- Four fingers up and down: continuous Windows-style volume control with the Omarchy OSD.
+-- Unset Omarchy's default 4-finger down fullscreen gesture;
+-- 4-finger volume and 5-finger brightness are handled separately by touchpad-edgemotion.
 hl.gesture({ fingers = 4, direction = "down", action = "unset" })
-do
-  local volume_acc = 0
-  local step_px = 15 -- pixels of vertical drag per 5% volume step (~300px for 0-100%)
-
-  hl.gesture({
-    fingers = 4,
-    direction = "vertical",
-    action = {
-      start = function()
-        volume_acc = 0
-      end,
-      update = function(ev)
-        if not ev or not ev.delta then return end
-        volume_acc = volume_acc + ev.delta.y
-        local steps = 0
-        while volume_acc <= -step_px and steps < 5 do
-          hl.dispatch(hl.dsp.global("omarchy:audio.raise"))
-          volume_acc = volume_acc + step_px
-          steps = steps + 1
-        end
-        while volume_acc >= step_px and steps < 5 do
-          hl.dispatch(hl.dsp.global("omarchy:audio.lower"))
-          volume_acc = volume_acc - step_px
-          steps = steps + 1
-        end
-      end,
-      finish = function()
-        volume_acc = 0
-      end,
-    },
-  })
-end
 -- END my-omarchy 03-touchpad-gestures
 SNIPPET
 )

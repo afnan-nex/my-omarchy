@@ -106,6 +106,8 @@ static int create_uinput_mouse(void) {
     ioctl(fd, UI_SET_KEYBIT, BTN_TASK);
     ioctl(fd, UI_SET_KEYBIT, KEY_BRIGHTNESSDOWN);
     ioctl(fd, UI_SET_KEYBIT, KEY_BRIGHTNESSUP);
+    ioctl(fd, UI_SET_KEYBIT, KEY_VOLUMEDOWN);
+    ioctl(fd, UI_SET_KEYBIT, KEY_VOLUMEUP);
     ioctl(fd, UI_SET_EVBIT, EV_SYN);
 
     struct uinput_setup usetup;
@@ -252,6 +254,11 @@ int main(void) {
         int b_last_y = 0;
         int b_acc = 0;
 
+        // 4-finger vertical drag -> KEY_VOLUMEUP / KEY_VOLUMEDOWN (separate from 5-finger brightness)
+        bool v_active = false;
+        int v_last_y = 0;
+        int v_acc = 0;
+
         for (;;) {
             bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4 && !f5;
             bool h3_pending = h3_active && !h3_moved && !h3_fired;
@@ -374,6 +381,8 @@ int main(void) {
 
                         // 5-finger vertical drag -> continuous brightness control
                         if (f5) {
+                            v_active = false;
+                            v_acc = 0;
                             int b_step = span_y / 22;
                             if (b_step < 20) b_step = 20;
                             if (!b_active) {
@@ -400,6 +409,36 @@ int main(void) {
                         } else {
                             b_active = false;
                             b_acc = 0;
+                        }
+
+                        // 4-finger vertical drag -> continuous volume control (only when 5th finger is NOT down)
+                        if (f4 && !f5) {
+                            int v_step = span_y / 22;
+                            if (v_step < 20) v_step = 20;
+                            if (!v_active) {
+                                v_active = true;
+                                v_last_y = cur_y;
+                                v_acc = 0;
+                            } else {
+                                v_acc += (cur_y - v_last_y);
+                                v_last_y = cur_y;
+                                int steps = 0;
+                                while (v_acc <= -v_step && steps < 5) {
+                                    emit_btn(ufd, KEY_VOLUMEUP);
+                                    v_acc += v_step;
+                                    q_moved = true;
+                                    steps++;
+                                }
+                                while (v_acc >= v_step && steps < 5) {
+                                    emit_btn(ufd, KEY_VOLUMEDOWN);
+                                    v_acc -= v_step;
+                                    q_moved = true;
+                                    steps++;
+                                }
+                            }
+                        } else {
+                            v_active = false;
+                            v_acc = 0;
                         }
 
                         // 3-finger hold tracking (600ms stationary -> Select all)
