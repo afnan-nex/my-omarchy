@@ -104,6 +104,28 @@ static int create_uinput_mouse(void) {
     ioctl(fd, UI_SET_KEYBIT, BTN_EXTRA);
     ioctl(fd, UI_SET_KEYBIT, BTN_FORWARD);
     ioctl(fd, UI_SET_KEYBIT, BTN_TASK);
+    ioctl(fd, UI_SET_EVBIT, EV_SYN);
+
+    struct uinput_setup usetup;
+    memset(&usetup, 0, sizeof(usetup));
+    usetup.id.bustype = BUS_VIRTUAL;
+    usetup.id.vendor = 0x1234;
+    usetup.id.product = 0x5678;
+    snprintf(usetup.name, UINPUT_MAX_NAME_SIZE, "Touchpad EdgeMotion Virtual Mouse");
+
+    if (ioctl(fd, UI_DEV_SETUP, &usetup) < 0 || ioctl(fd, UI_DEV_CREATE) < 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static int create_uinput_keys(void) {
+    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (fd < 0)
+        return -1;
+
+    ioctl(fd, UI_SET_EVBIT, EV_KEY);
     ioctl(fd, UI_SET_KEYBIT, KEY_BRIGHTNESSDOWN);
     ioctl(fd, UI_SET_KEYBIT, KEY_BRIGHTNESSUP);
     ioctl(fd, UI_SET_KEYBIT, KEY_VOLUMEDOWN);
@@ -114,8 +136,8 @@ static int create_uinput_mouse(void) {
     memset(&usetup, 0, sizeof(usetup));
     usetup.id.bustype = BUS_VIRTUAL;
     usetup.id.vendor = 0x1234;
-    usetup.id.product = 0x5678;
-    snprintf(usetup.name, UINPUT_MAX_NAME_SIZE, "Touchpad EdgeMotion Virtual Mouse");
+    usetup.id.product = 0x5679;
+    snprintf(usetup.name, UINPUT_MAX_NAME_SIZE, "Touchpad EdgeMotion Virtual Keys");
 
     if (ioctl(fd, UI_DEV_SETUP, &usetup) < 0 || ioctl(fd, UI_DEV_CREATE) < 0) {
         close(fd);
@@ -198,7 +220,14 @@ static double edge_speed(int val, int min_v, int max_v) {
 int main(void) {
     int ufd = create_uinput_mouse();
     if (ufd < 0) {
-        perror("touchpad-edgemotion: /dev/uinput");
+        perror("touchpad-edgemotion: /dev/uinput mouse");
+        return 1;
+    }
+    int kfd = create_uinput_keys();
+    if (kfd < 0) {
+        perror("touchpad-edgemotion: /dev/uinput keys");
+        ioctl(ufd, UI_DEV_DESTROY);
+        close(ufd);
         return 1;
     }
 
@@ -404,12 +433,12 @@ int main(void) {
                                 if (b_dragging) {
                                     int steps = 0;
                                     while (b_acc <= -b_step && steps < 5) {
-                                        emit_btn(ufd, KEY_BRIGHTNESSUP);
+                                        emit_btn(kfd, KEY_BRIGHTNESSUP);
                                         b_acc += b_step;
                                         steps++;
                                     }
                                     while (b_acc >= b_step && steps < 5) {
-                                        emit_btn(ufd, KEY_BRIGHTNESSDOWN);
+                                        emit_btn(kfd, KEY_BRIGHTNESSDOWN);
                                         b_acc -= b_step;
                                         steps++;
                                     }
@@ -441,12 +470,12 @@ int main(void) {
                                 if (v_dragging) {
                                     int steps = 0;
                                     while (v_acc <= -v_step && steps < 5) {
-                                        emit_btn(ufd, KEY_VOLUMEUP);
+                                        emit_btn(kfd, KEY_VOLUMEUP);
                                         v_acc += v_step;
                                         steps++;
                                     }
                                     while (v_acc >= v_step && steps < 5) {
-                                        emit_btn(ufd, KEY_VOLUMEDOWN);
+                                        emit_btn(kfd, KEY_VOLUMEDOWN);
                                         v_acc -= v_step;
                                         steps++;
                                     }
@@ -550,6 +579,8 @@ int main(void) {
         sleep(1);
     }
 
+    ioctl(kfd, UI_DEV_DESTROY);
+    close(kfd);
     ioctl(ufd, UI_DEV_DESTROY);
     close(ufd);
     return 0;
