@@ -104,6 +104,8 @@ static int create_uinput_mouse(void) {
     ioctl(fd, UI_SET_KEYBIT, BTN_EXTRA);
     ioctl(fd, UI_SET_KEYBIT, BTN_FORWARD);
     ioctl(fd, UI_SET_KEYBIT, BTN_TASK);
+    ioctl(fd, UI_SET_KEYBIT, KEY_BRIGHTNESSDOWN);
+    ioctl(fd, UI_SET_KEYBIT, KEY_BRIGHTNESSUP);
     ioctl(fd, UI_SET_EVBIT, EV_SYN);
 
     struct uinput_setup usetup;
@@ -245,6 +247,11 @@ int main(void) {
         uint64_t h3_start_ms = 0;
         int h3_start_x = 0, h3_start_y = 0;
 
+        // 5-finger vertical drag -> KEY_BRIGHTNESSUP / KEY_BRIGHTNESSDOWN
+        bool b_active = false;
+        int b_last_y = 0;
+        int b_acc = 0;
+
         for (;;) {
             bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4 && !f5;
             bool h3_pending = h3_active && !h3_moved && !h3_fired;
@@ -363,6 +370,36 @@ int main(void) {
                                 ht_state = HT_IDLE;
                                 ht_was_resting = false;
                             }
+                        }
+
+                        // 5-finger vertical drag -> continuous brightness control
+                        if (f5) {
+                            int b_step = span_y / 22;
+                            if (b_step < 20) b_step = 20;
+                            if (!b_active) {
+                                b_active = true;
+                                b_last_y = cur_y;
+                                b_acc = 0;
+                            } else {
+                                b_acc += (cur_y - b_last_y);
+                                b_last_y = cur_y;
+                                int steps = 0;
+                                while (b_acc <= -b_step && steps < 5) {
+                                    emit_btn(ufd, KEY_BRIGHTNESSUP);
+                                    b_acc += b_step;
+                                    q_moved = true;
+                                    steps++;
+                                }
+                                while (b_acc >= b_step && steps < 5) {
+                                    emit_btn(ufd, KEY_BRIGHTNESSDOWN);
+                                    b_acc -= b_step;
+                                    q_moved = true;
+                                    steps++;
+                                }
+                            }
+                        } else {
+                            b_active = false;
+                            b_acc = 0;
                         }
 
                         // 3-finger hold tracking (600ms stationary -> Select all)

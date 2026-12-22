@@ -156,40 +156,6 @@ do
     },
   })
 end
-
--- Five fingers up and down: continuous brightness control with the Omarchy OSD.
-do
-  local brightness_acc = 0
-  local step_px = 15 -- pixels of vertical drag per 5% brightness step (~300px for 0-100%)
-
-  hl.gesture({
-    fingers = 5,
-    direction = "vertical",
-    action = {
-      start = function()
-        brightness_acc = 0
-      end,
-      update = function(ev)
-        if not ev or not ev.delta then return end
-        brightness_acc = brightness_acc + ev.delta.y
-        local steps = 0
-        while brightness_acc <= -step_px and steps < 5 do
-          hl.dispatch(hl.dsp.global("omarchy:brightness.raise"))
-          brightness_acc = brightness_acc + step_px
-          steps = steps + 1
-        end
-        while brightness_acc >= step_px and steps < 5 do
-          hl.dispatch(hl.dsp.global("omarchy:brightness.lower"))
-          brightness_acc = brightness_acc - step_px
-          steps = steps + 1
-        end
-      end,
-      finish = function()
-        brightness_acc = 0
-      end,
-    },
-  })
-end
 -- END my-omarchy 03-touchpad-gestures
 SNIPPET
 )
