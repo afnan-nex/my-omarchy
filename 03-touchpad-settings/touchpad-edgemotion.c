@@ -163,6 +163,15 @@ static void emit_btn(int ufd, unsigned short code) {
     (void)u2;
 }
 
+static double edge_speed_from_depth(double depth) {
+    if (depth < 0.0) depth = 0.0;
+    if (depth > 1.0) depth = 1.0;
+    // Start of edge: 30% of 1.5 = 0.45 | Mid: 60% of 3.25 = 1.95 | Outer edge/corner: 100% = 5.0
+    if (depth <= 0.5)
+        return 0.45 + (depth / 0.5) * (1.95 - 0.45);
+    return 1.95 + ((depth - 0.5) / 0.5) * (5.0 - 1.95);
+}
+
 static double edge_speed(int val, int min_v, int max_v) {
     int span = max_v - min_v;
     if (span <= 0)
@@ -173,13 +182,11 @@ static double edge_speed(int val, int min_v, int max_v) {
 
     if (val < min_v + margin) {
         double depth = (double)((min_v + margin) - val) / (double)margin;
-        if (depth > 1.0) depth = 1.0;
-        return -(1.5 + depth * 3.5);
+        return -edge_speed_from_depth(depth);
     }
     if (val > max_v - margin) {
         double depth = (double)(val - (max_v - margin)) / (double)margin;
-        if (depth > 1.0) depth = 1.0;
-        return 1.5 + depth * 3.5;
+        return edge_speed_from_depth(depth);
     }
     return 0.0;
 }
