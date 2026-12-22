@@ -104,6 +104,11 @@ do
     device = { inclusive = true, list = { "touchpad-edgemotion-virtual-mouse" } },
   })
 
+  -- Five-finger tap -> open Omarchy menu (SUPER + SPACE).
+  hl.bind("mouse:275", function() hl.dispatch(hl.dsp.global("omarchy:menu.root")) end, {
+    device = { inclusive = true, list = { "touchpad-edgemotion-virtual-mouse" } },
+  })
+
   hl.gesture({ fingers = 3, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
 end
 

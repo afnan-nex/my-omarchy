@@ -20,6 +20,8 @@ In Omarchy, user-specific input overrides live in `~/.config/hypr/input.lua`. We
   - **Drag Up / Down** (unsetting default 4-finger down fullscreen): Continuous Windows-style volume control (`omarchy:audio.raise` / `omarchy:audio.lower` every `15` px of vertical movement) with the Omarchy OSD.
 - **1-Finger Hold + 2-Finger Double-Tap**:
   - Rest 1 finger on the touchpad and double-tap with 2 other fingers (`1 → 3 → 1 → 3 → 1`) to **close the active window** (`SUPER + W`, emitted as `BTN_EXTRA` / `mouse:276` by the EdgeMotion daemon).
+- **5-Finger Gestures**:
+  - **Tap**: Open Omarchy menu (`SUPER + SPACE`, emitted as `BTN_SIDE` / `mouse:275` by the EdgeMotion daemon).
 
 ---
 

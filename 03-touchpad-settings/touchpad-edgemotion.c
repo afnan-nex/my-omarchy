@@ -100,6 +100,7 @@ static int create_uinput_mouse(void) {
     ioctl(fd, UI_SET_RELBIT, REL_Y);
     ioctl(fd, UI_SET_EVBIT, EV_KEY);
     ioctl(fd, UI_SET_KEYBIT, BTN_LEFT);
+    ioctl(fd, UI_SET_KEYBIT, BTN_SIDE);
     ioctl(fd, UI_SET_KEYBIT, BTN_EXTRA);
     ioctl(fd, UI_SET_KEYBIT, BTN_TASK);
     ioctl(fd, UI_SET_EVBIT, EV_SYN);
@@ -200,7 +201,7 @@ int main(void) {
         int cur_x = (abs_x.minimum + abs_x.maximum) / 2;
         int cur_y = (abs_y.minimum + abs_y.maximum) / 2;
         bool btn_left = false;
-        bool f1 = false, f2 = false, f3 = false, f4 = false;
+        bool f1 = false, f2 = false, f3 = false, f4 = false, f5 = false;
 
         // Tap-and-drag state tracking
         bool prev_f1 = false;
@@ -212,9 +213,10 @@ int main(void) {
         int tap_start_x = 0, tap_start_y = 0;
         double acc_x = 0.0, acc_y = 0.0;
 
-        // 4-finger tap tracking -> emits BTN_TASK (mouse:279)
+        // 4-finger tap -> BTN_TASK (mouse:279); 5-finger tap -> BTN_SIDE (mouse:275)
         bool prev_any = false;
         bool q_seen = false;
+        bool p_seen = false;
         bool q_moved = false;
         uint64_t q_down_ms = 0;
         int q_start_x = 0, q_start_y = 0;
@@ -229,7 +231,7 @@ int main(void) {
         bool ht_was_resting = false;
 
         for (;;) {
-            bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4;
+            bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4 && !f5;
             struct pollfd pfd = { .fd = tfd, .events = POLLIN, .revents = 0 };
             int pr = poll(&pfd, 1, active_drag ? 16 : 250);
             if (pr < 0) {
@@ -262,44 +264,56 @@ int main(void) {
                             f3 = (ev.value != 0);
                         else if (ev.code == BTN_TOOL_QUADTAP)
                             f4 = (ev.value != 0);
+                        else if (ev.code == BTN_TOOL_QUINTTAP)
+                            f5 = (ev.value != 0);
                     } else if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
                         uint64_t t = now_ms();
                         int span_x = abs_x.maximum - abs_x.minimum;
                         int span_y = abs_y.maximum - abs_y.minimum;
-                        bool any_finger = f1 || f2 || f3 || f4;
+                        bool any_finger = f1 || f2 || f3 || f4 || f5;
                         bool in_edge = (edge_speed(cur_x, abs_x.minimum, abs_x.maximum) != 0.0 ||
                                         edge_speed(cur_y, abs_y.minimum, abs_y.maximum) != 0.0);
 
-                        // 4-finger tap state machine (uses slot 0 / ABS_X,Y so spread fingers don't fake motion)
+                        // 4- & 5-finger tap state machine (slot 0 / ABS_X,Y so spread fingers don't fake motion)
                         if (any_finger && !prev_any) {
                             q_down_ms = t;
-                            q_seen = f4;
+                            p_seen = f5;
+                            q_seen = f4 && !f5;
                             q_moved = false;
                             q_start_x = cur_x;
                             q_start_y = cur_y;
                         } else if (any_finger) {
-                            if (f4 && !q_seen) {
+                            if (f5 && !p_seen) {
+                                p_seen = true;
+                                q_seen = false;
+                                q_start_x = cur_x;
+                                q_start_y = cur_y;
+                            } else if (f4 && !q_seen && !p_seen) {
                                 q_seen = true;
                                 q_start_x = cur_x;
                                 q_start_y = cur_y;
-                            } else if (q_seen && !q_moved && f4) {
+                            } else if ((q_seen || p_seen) && !q_moved && (f4 || f5)) {
                                 if (abs(cur_x - q_start_x) > span_x / 10 ||
                                     abs(cur_y - q_start_y) > span_y / 10) {
                                     q_moved = true;
                                 }
                             }
                         } else if (!any_finger && prev_any) {
-                            if (q_seen && !q_moved && (t - q_down_ms) <= 450) {
-                                emit_btn(ufd, BTN_TASK);
+                            if (!q_moved && (t - q_down_ms) <= 450) {
+                                if (p_seen)
+                                    emit_btn(ufd, BTN_SIDE);
+                                else if (q_seen)
+                                    emit_btn(ufd, BTN_TASK);
                             }
+                            p_seen = false;
                             q_seen = false;
                             q_moved = false;
                         }
                         prev_any = any_finger;
 
                         // 1-finger hold + 2-finger double-tap state machine
-                        int fg = f4 ? 4 : (f3 ? 3 : (f2 ? 2 : (f1 ? 1 : 0)));
-                        if (fg == 0 || fg == 4) {
+                        int fg = f5 ? 5 : (f4 ? 4 : (f3 ? 3 : (f2 ? 2 : (f1 ? 1 : 0))));
+                        if (fg == 0 || fg >= 4) {
                             ht_state = HT_IDLE;
                             ht_was_resting = false;
                             ht_last_one_ms = 0;
