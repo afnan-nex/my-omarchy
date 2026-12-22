@@ -71,6 +71,11 @@ do
     device = { inclusive = true, list = { "touchpad-edgemotion-virtual-mouse" } },
   })
 
+  -- One finger resting + two other fingers double-tap -> close window (SUPER + W).
+  hl.bind("mouse:276", hl.dsp.window.close(), {
+    device = { inclusive = true, list = { "touchpad-edgemotion-virtual-mouse" } },
+  })
+
   hl.gesture({ fingers = 3, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
 end
 

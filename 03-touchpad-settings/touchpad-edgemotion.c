@@ -100,6 +100,7 @@ static int create_uinput_mouse(void) {
     ioctl(fd, UI_SET_RELBIT, REL_Y);
     ioctl(fd, UI_SET_EVBIT, EV_KEY);
     ioctl(fd, UI_SET_KEYBIT, BTN_LEFT);
+    ioctl(fd, UI_SET_KEYBIT, BTN_EXTRA);
     ioctl(fd, UI_SET_KEYBIT, BTN_TASK);
     ioctl(fd, UI_SET_EVBIT, EV_SYN);
 
@@ -143,11 +144,11 @@ static void emit_rel(int ufd, int dx, int dy) {
     (void)unused;
 }
 
-static void emit_btn_task(int ufd) {
+static void emit_btn(int ufd, unsigned short code) {
     struct input_event ev[2];
     memset(ev, 0, sizeof(ev));
     ev[0].type = EV_KEY;
-    ev[0].code = BTN_TASK;
+    ev[0].code = code;
     ev[0].value = 1;
     ev[1].type = EV_SYN;
     ev[1].code = SYN_REPORT;
@@ -219,6 +220,14 @@ int main(void) {
         int q_start_x = 0, q_start_y = 0;
         int mt_slot = 0;
 
+        // 1-finger hold + 2-finger double-tap (1 -> 3 -> 1 -> 3 -> 1) -> emits BTN_EXTRA (mouse:276)
+        enum { HT_IDLE = 0, HT_TAP1_DOWN, HT_WAIT_TAP2, HT_TAP2_DOWN };
+        int ht_state = HT_IDLE;
+        uint64_t ht_down_ms = 0;
+        uint64_t ht_tap1_up_ms = 0;
+        uint64_t ht_last_one_ms = 0;
+        bool ht_was_resting = false;
+
         for (;;) {
             bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4;
             struct pollfd pfd = { .fd = tfd, .events = POLLIN, .revents = 0 };
@@ -281,12 +290,49 @@ int main(void) {
                             }
                         } else if (!any_finger && prev_any) {
                             if (q_seen && !q_moved && (t - q_down_ms) <= 450) {
-                                emit_btn_task(ufd);
+                                emit_btn(ufd, BTN_TASK);
                             }
                             q_seen = false;
                             q_moved = false;
                         }
                         prev_any = any_finger;
+
+                        // 1-finger hold + 2-finger double-tap state machine
+                        int fg = f4 ? 4 : (f3 ? 3 : (f2 ? 2 : (f1 ? 1 : 0)));
+                        if (fg == 0 || fg == 4) {
+                            ht_state = HT_IDLE;
+                            ht_was_resting = false;
+                            ht_last_one_ms = 0;
+                        } else if (fg == 1) {
+                            if (ht_state == HT_TAP1_DOWN) {
+                                if ((t - ht_down_ms) <= 300) {
+                                    ht_state = HT_WAIT_TAP2;
+                                    ht_tap1_up_ms = t;
+                                } else {
+                                    ht_state = HT_IDLE;
+                                }
+                            } else if (ht_state == HT_TAP2_DOWN) {
+                                if ((t - ht_down_ms) <= 300) {
+                                    emit_btn(ufd, BTN_EXTRA);
+                                }
+                                ht_state = HT_IDLE;
+                            } else if (ht_state == HT_WAIT_TAP2 && (t - ht_tap1_up_ms) > 450) {
+                                ht_state = HT_IDLE;
+                            }
+                            ht_last_one_ms = t;
+                            ht_was_resting = true;
+                        } else if (fg == 3) {
+                            if (ht_state == HT_IDLE && ht_was_resting && ht_last_one_ms != 0 && (t - ht_last_one_ms) <= 150) {
+                                ht_state = HT_TAP1_DOWN;
+                                ht_down_ms = t;
+                            } else if (ht_state == HT_WAIT_TAP2 && (t - ht_tap1_up_ms) <= 450 && ht_last_one_ms != 0 && (t - ht_last_one_ms) <= 150) {
+                                ht_state = HT_TAP2_DOWN;
+                                ht_down_ms = t;
+                            } else if ((ht_state == HT_TAP1_DOWN || ht_state == HT_TAP2_DOWN) && (t - ht_down_ms) > 300) {
+                                ht_state = HT_IDLE;
+                                ht_was_resting = false;
+                            }
+                        }
 
                         if (f1 && !prev_f1 && !f2 && !f3 && !f4) {
                             was_in_interior = !in_edge;
