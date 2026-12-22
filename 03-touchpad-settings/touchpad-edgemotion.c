@@ -251,11 +251,13 @@ int main(void) {
 
         // 5-finger vertical drag -> KEY_BRIGHTNESSUP / KEY_BRIGHTNESSDOWN
         bool b_active = false;
+        bool b_dragging = false;
         int b_last_y = 0;
         int b_acc = 0;
 
         // 4-finger vertical drag -> KEY_VOLUMEUP / KEY_VOLUMEDOWN (separate from 5-finger brightness)
         bool v_active = false;
+        bool v_dragging = false;
         int v_last_y = 0;
         int v_acc = 0;
 
@@ -379,65 +381,80 @@ int main(void) {
                             }
                         }
 
-                        // 5-finger vertical drag -> continuous brightness control
+                        // 5-finger vertical drag -> continuous brightness control (deadzone preserves 5-finger tap)
                         if (f5) {
                             v_active = false;
+                            v_dragging = false;
                             v_acc = 0;
                             int b_step = span_y / 22;
+                            int b_deadzone = span_y / 14;
                             if (b_step < 20) b_step = 20;
                             if (!b_active) {
                                 b_active = true;
+                                b_dragging = false;
                                 b_last_y = cur_y;
                                 b_acc = 0;
                             } else {
                                 b_acc += (cur_y - b_last_y);
                                 b_last_y = cur_y;
-                                int steps = 0;
-                                while (b_acc <= -b_step && steps < 5) {
-                                    emit_btn(ufd, KEY_BRIGHTNESSUP);
-                                    b_acc += b_step;
+                                if (!b_dragging && abs(b_acc) >= b_deadzone) {
+                                    b_dragging = true;
                                     q_moved = true;
-                                    steps++;
                                 }
-                                while (b_acc >= b_step && steps < 5) {
-                                    emit_btn(ufd, KEY_BRIGHTNESSDOWN);
-                                    b_acc -= b_step;
-                                    q_moved = true;
-                                    steps++;
+                                if (b_dragging) {
+                                    int steps = 0;
+                                    while (b_acc <= -b_step && steps < 5) {
+                                        emit_btn(ufd, KEY_BRIGHTNESSUP);
+                                        b_acc += b_step;
+                                        steps++;
+                                    }
+                                    while (b_acc >= b_step && steps < 5) {
+                                        emit_btn(ufd, KEY_BRIGHTNESSDOWN);
+                                        b_acc -= b_step;
+                                        steps++;
+                                    }
                                 }
                             }
                         } else {
                             b_active = false;
+                            b_dragging = false;
                             b_acc = 0;
                         }
 
                         // 4-finger vertical drag -> continuous volume control (only when 5th finger is NOT down)
                         if (f4 && !f5) {
                             int v_step = span_y / 22;
+                            int v_deadzone = span_y / 14;
                             if (v_step < 20) v_step = 20;
                             if (!v_active) {
                                 v_active = true;
+                                v_dragging = false;
                                 v_last_y = cur_y;
                                 v_acc = 0;
                             } else {
                                 v_acc += (cur_y - v_last_y);
                                 v_last_y = cur_y;
-                                int steps = 0;
-                                while (v_acc <= -v_step && steps < 5) {
-                                    emit_btn(ufd, KEY_VOLUMEUP);
-                                    v_acc += v_step;
+                                if (!v_dragging && abs(v_acc) >= v_deadzone) {
+                                    v_dragging = true;
                                     q_moved = true;
-                                    steps++;
                                 }
-                                while (v_acc >= v_step && steps < 5) {
-                                    emit_btn(ufd, KEY_VOLUMEDOWN);
-                                    v_acc -= v_step;
-                                    q_moved = true;
-                                    steps++;
+                                if (v_dragging) {
+                                    int steps = 0;
+                                    while (v_acc <= -v_step && steps < 5) {
+                                        emit_btn(ufd, KEY_VOLUMEUP);
+                                        v_acc += v_step;
+                                        steps++;
+                                    }
+                                    while (v_acc >= v_step && steps < 5) {
+                                        emit_btn(ufd, KEY_VOLUMEDOWN);
+                                        v_acc -= v_step;
+                                        steps++;
+                                    }
                                 }
                             }
                         } else {
                             v_active = false;
+                            v_dragging = false;
                             v_acc = 0;
                         }
 
