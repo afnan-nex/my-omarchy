@@ -102,6 +102,7 @@ static int create_uinput_mouse(void) {
     ioctl(fd, UI_SET_KEYBIT, BTN_LEFT);
     ioctl(fd, UI_SET_KEYBIT, BTN_SIDE);
     ioctl(fd, UI_SET_KEYBIT, BTN_EXTRA);
+    ioctl(fd, UI_SET_KEYBIT, BTN_FORWARD);
     ioctl(fd, UI_SET_KEYBIT, BTN_TASK);
     ioctl(fd, UI_SET_EVBIT, EV_SYN);
 
@@ -230,10 +231,19 @@ int main(void) {
         uint64_t ht_last_one_ms = 0;
         bool ht_was_resting = false;
 
+        // 3-finger hold (600ms stationary) -> emits BTN_FORWARD (mouse:277) for SUPER + A
+        bool h3_active = false;
+        bool h3_moved = false;
+        bool h3_fired = false;
+        uint64_t h3_start_ms = 0;
+        int h3_start_x = 0, h3_start_y = 0;
+
         for (;;) {
             bool active_drag = (btn_left || tap_dragging) && f1 && !f2 && !f3 && !f4 && !f5;
+            bool h3_pending = h3_active && !h3_moved && !h3_fired;
             struct pollfd pfd = { .fd = tfd, .events = POLLIN, .revents = 0 };
-            int pr = poll(&pfd, 1, active_drag ? 16 : 250);
+            int timeout_ms = active_drag ? 16 : (h3_pending ? 50 : 250);
+            int pr = poll(&pfd, 1, timeout_ms);
             if (pr < 0) {
                 if (errno == EINTR)
                     continue;
@@ -348,6 +358,27 @@ int main(void) {
                             }
                         }
 
+                        // 3-finger hold tracking (600ms stationary -> Select all)
+                        if (fg == 3) {
+                            if (!h3_active) {
+                                h3_active = true;
+                                h3_moved = false;
+                                h3_fired = false;
+                                h3_start_ms = t;
+                                h3_start_x = cur_x;
+                                h3_start_y = cur_y;
+                            } else if (!h3_moved && !h3_fired) {
+                                if (abs(cur_x - h3_start_x) > span_x / 12 ||
+                                    abs(cur_y - h3_start_y) > span_y / 12) {
+                                    h3_moved = true;
+                                }
+                            }
+                        } else {
+                            h3_active = false;
+                            h3_moved = false;
+                            h3_fired = false;
+                        }
+
                         if (f1 && !prev_f1 && !f2 && !f3 && !f4) {
                             was_in_interior = !in_edge;
                             if (tap_up_ms != 0 && (t - tap_up_ms) <= 220 &&
@@ -390,6 +421,14 @@ int main(void) {
                 }
                 if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK)
                     break;
+            }
+
+            // Check 3-finger hold timer even when no new input events arrive
+            if (h3_active && !h3_moved && !h3_fired && f3 && !f4 && !f5) {
+                if ((now_ms() - h3_start_ms) >= 600) {
+                    emit_btn(ufd, BTN_FORWARD);
+                    h3_fired = true;
+                }
             }
 
             if ((btn_left || tap_dragging) && was_in_interior && f1 && !f2 && !f3 && !f4) {

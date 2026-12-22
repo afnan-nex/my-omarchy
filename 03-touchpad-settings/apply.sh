@@ -109,6 +109,16 @@ do
     device = { inclusive = true, list = { "touchpad-edgemotion-virtual-mouse" } },
   })
 
+  -- Three-finger hold (600ms) -> Select all (SUPER + A / CTRL + A).
+  hl.bind("mouse:277", function()
+    hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = "A", state = "down" }))
+    hl.timer(function()
+      hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = "A", state = "up" }))
+    end, { timeout = 50, type = "oneshot" })
+  end, {
+    device = { inclusive = true, list = { "touchpad-edgemotion-virtual-mouse" } },
+  })
+
   hl.gesture({ fingers = 3, direction = "pinchin", action = function() hl.dispatch(hl.dsp.global("omarchy:panel.omarchy.clipboard")) end })
 end
 
