@@ -5,7 +5,7 @@ Seeing live RAM consumption in the top bar without opening a terminal or system 
 
 ## Solution
 Installs an Omarchy bar widget plugin (`afnan.ram-usage`) placed on the top-left right after the workspaces indicator (`omarchy.workspaces`):
-- Displays a memory icon, a live **fill bar**, and **RAM percentage** (calculated from `/proc/meminfo` `MemTotal` and `MemAvailable`, refreshing every 3 seconds).
+- Displays a clean, compact **live fill bar** (calculated from `/proc/meminfo` `MemTotal` and `MemAvailable`, refreshing every 3 seconds).
 - Uses the theme accent color below 80%, and turns **red** (`#ff3b30`) at **80% and above**.
 - **Left-click** opens the Activity task manager (`omarchy-launch-tui btop`).
 

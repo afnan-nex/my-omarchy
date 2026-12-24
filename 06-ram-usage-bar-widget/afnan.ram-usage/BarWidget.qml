@@ -7,7 +7,7 @@ import qs.Ui
 BarWidget {
   id: root
   moduleName: "afnan.ram-usage"
-  implicitWidth: row.implicitWidth + Style.space(12)
+  implicitWidth: track.width + Style.space(8)
   implicitHeight: Style.space(22)
 
   property int ramPercent: 0
@@ -59,60 +59,36 @@ BarWidget {
     radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(6)) : Style.space(4)
     color: mouseArea.containsMouse ? Style.hoverFillFor(Commons.Color.foreground, Commons.Color.accent, Commons.Color.urgent) : "transparent"
 
-    Row {
-      id: row
+    Rectangle {
+      id: track
       anchors.centerIn: parent
-      spacing: Style.space(6)
-
-      Text {
-        anchors.verticalCenter: parent.verticalCenter
-        textFormat: Text.PlainText
-        text: "\u{F035B}"
-        color: root.highUsage ? root.barColor : Commons.Color.foreground
-        font.family: Style.font.family
-        font.pixelSize: Style.font.body
-      }
+      width: Style.space(52)
+      height: Style.space(8)
+      radius: height / 2
+      color: Qt.rgba(1, 1, 1, 0.14)
+      border.width: 1
+      border.color: root.highUsage ? Qt.rgba(1, 0.231, 0.188, 0.6) : Qt.rgba(1, 1, 1, 0.22)
+      clip: true
 
       Rectangle {
-        id: track
-        anchors.verticalCenter: parent.verticalCenter
-        width: Style.space(44)
-        height: Style.space(7)
-        radius: height / 2
-        color: Qt.rgba(1, 1, 1, 0.14)
-        border.width: 1
-        border.color: root.highUsage ? Qt.rgba(1, 0.231, 0.188, 0.6) : Qt.rgba(1, 1, 1, 0.22)
-        clip: true
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        radius: parent.radius
+        width: Math.max(0, Math.round(parent.width * Math.min(100, Math.max(0, root.ramPercent)) / 100))
+        color: root.barColor
 
-        Rectangle {
-          anchors.left: parent.left
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          radius: parent.radius
-          width: Math.max(0, Math.round(parent.width * Math.min(100, Math.max(0, root.ramPercent)) / 100))
-          color: root.barColor
-
-          Behavior on width {
-            NumberAnimation {
-              duration: Style.duration(180)
-              easing.type: Easing.OutCubic
-            }
-          }
-          Behavior on color {
-            ColorAnimation {
-              duration: Style.duration(180)
-            }
+        Behavior on width {
+          NumberAnimation {
+            duration: Style.duration(180)
+            easing.type: Easing.OutCubic
           }
         }
-      }
-
-      Text {
-        anchors.verticalCenter: parent.verticalCenter
-        textFormat: Text.PlainText
-        text: root.ramPercent + "%"
-        color: root.highUsage ? root.barColor : Commons.Color.foreground
-        font.family: Style.font.family
-        font.pixelSize: Style.font.body
+        Behavior on color {
+          ColorAnimation {
+            duration: Style.duration(180)
+          }
+        }
       }
     }
 
