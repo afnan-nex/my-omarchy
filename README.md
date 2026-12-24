@@ -67,7 +67,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 
 ### [06. RAM Usage Bar Widget](./06-ram-usage-bar-widget/)
 * **Problem:** No live RAM percentage indicator in the top bar.
-* **Fix:** Installs an Omarchy bar widget plugin (`afnan.ram-usage`) after world clock / weather / updates showing live RAM% (from `/proc/meminfo`) and opening `btop` (Activity) on click.
+* **Fix:** Installs an Omarchy bar widget plugin (`afnan.ram-usage`) on the top-left after `omarchy.workspaces` showing live RAM% (from `/proc/meminfo`) and opening `btop` (Activity) on click.
 * **Key Files:**
   * `afnan.ram-usage/` -> `~/.config/omarchy/plugins/afnan.ram-usage/`
 

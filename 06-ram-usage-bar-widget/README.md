@@ -4,7 +4,7 @@
 Seeing live RAM consumption in the top bar without opening a terminal or system monitor.
 
 ## Solution
-Installs an Omarchy bar widget plugin (`afnan.ram-usage`) placed right after the world clock / weather / system-update group (`centerEnd`):
+Installs an Omarchy bar widget plugin (`afnan.ram-usage`) placed on the top-left right after the workspaces indicator (`omarchy.workspaces`):
 - Displays a memory icon + live **RAM percentage** (calculated from `/proc/meminfo` `MemTotal` and `MemAvailable`, refreshing every 3 seconds).
 - Highlights in the urgent color at **>= 85%** usage, with a hover tooltip showing `Used / Total GB`.
 - **Left-click** opens the Activity task manager (`omarchy-launch-tui btop`).
