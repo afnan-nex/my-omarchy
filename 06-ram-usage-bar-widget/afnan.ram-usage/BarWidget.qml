@@ -8,7 +8,7 @@ BarWidget {
   id: root
   moduleName: "afnan.ram-usage"
   implicitWidth: track.width + Style.space(8)
-  implicitHeight: Style.space(22)
+  implicitHeight: root.barSize
 
   property int ramPercent: 0
   property string ramTooltip: "RAM usage — Click to open Activity"
