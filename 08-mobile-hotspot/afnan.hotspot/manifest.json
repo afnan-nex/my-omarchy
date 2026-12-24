@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "afnan.hotspot",
+  "name": "Mobile Hotspot",
+  "version": "1.0.0",
+  "author": "afnan",
+  "description": "Windows-style Mobile Hotspot control with custom SSID, password, band, connected devices, and QR code",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Mobile Hotspot",
+    "description": "Create and manage a Wi-Fi hotspot with QR sharing",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

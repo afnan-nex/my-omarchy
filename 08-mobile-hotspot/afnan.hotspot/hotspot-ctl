@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+import glob
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import string
+import subprocess
+import sys
+
+CONF_PATH = os.path.expanduser("~/.config/afnan-hotspot.conf")
+CON_NAME = "omarchy-hotspot"
+
+
+def run(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def default_password():
+    alphabet = string.ascii_letters + string.digits
+    return "".join(secrets.choice(alphabet) for _ in range(10))
+
+
+def load_conf():
+    host = socket.gethostname().split(".")[0] or "Omarchy"
+    conf = {
+        "ssid": f"{host}-Hotspot",
+        "password": default_password(),
+        "band": "auto",  # auto | bg | a
+    }
+    if os.path.exists(CONF_PATH):
+        try:
+            with open(CONF_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                if data.get("ssid"):
+                    conf["ssid"] = str(data["ssid"])[:32]
+                if data.get("password") and len(str(data["password"])) >= 8:
+                    conf["password"] = str(data["password"])[:63]
+                if data.get("band") in ("auto", "bg", "a"):
+                    conf["band"] = data["band"]
+        except Exception:
+            pass
+    else:
+        save_conf(conf)
+    return conf
+
+
+def save_conf(conf):
+    os.makedirs(os.path.dirname(CONF_PATH), exist_ok=True)
+    with open(CONF_PATH, "w", encoding="utf-8") as f:
+        json.dump(conf, f, indent=2)
+    os.chmod(CONF_PATH, 0o600)
+
+
+def find_wifi_iface():
+    r = run(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"])
+    for line in r.stdout.splitlines():
+        parts = line.split(":", 1)
+        if len(parts) == 2 and parts[1] == "wifi":
+            return parts[0]
+    return ""
+
+
+def active_hotspot_iface():
+    r = run(["nmcli", "-t", "-f", "NAME,DEVICE", "connection", "show", "--active"])
+    for line in r.stdout.splitlines():
+        parts = line.split(":", 1)
+        if len(parts) == 2 and parts[0] == CON_NAME:
+            return parts[1]
+    return ""
+
+
+def get_iface_ip(iface):
+    if not iface:
+        return ""
+    r = run(["ip", "-4", "-o", "addr", "show", "dev", iface])
+    m = re.search(r"inet\s+(\d+\.\d+\.\d+\.\d+)", r.stdout)
+    return m.group(1) if m else ""
+
+
+def get_connected_clients(iface):
+    if not iface:
+        return []
+    macs = set()
+    r = run(["iw", "dev", iface, "station", "dump"])
+    for line in r.stdout.splitlines():
+        m = re.match(r"Station\s+([0-9a-fA-F:]{17})", line)
+        if m:
+            macs.add(m.group(1).lower())
+
+    leases = {}
+    for lp in glob.glob("/var/lib/NetworkManager/dnsmasq-*.leases"):
+        try:
+            with open(lp, "r", encoding="utf-8") as f:
+                for line in f:
+                    cols = line.strip().split()
+                    if len(cols) >= 4:
+                        mac = cols[1].lower()
+                        ip = cols[2]
+                        name = cols[3] if cols[3] != "*" else ip
+                        leases[mac] = {"mac": mac, "ip": ip, "name": name}
+        except Exception:
+            pass
+
+    clients = []
+    for mac in sorted(macs):
+        if mac in leases:
+            clients.append(leases[mac])
+        else:
+            clients.append({"mac": mac, "ip": "", "name": mac})
+    return clients
+
+
+def escape_wifi_qr(s):
+    return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace(":", "\\:")
+
+
+def make_qr(ssid, password):
+    if not shutil.which("qrencode"):
+        return []
+    payload = f"WIFI:T:WPA;S:{escape_wifi_qr(ssid)};P:{escape_wifi_qr(password)};;"
+    r = run(["qrencode", "-t", "ASCII", "-m", "0", payload])
+    if r.returncode != 0:
+        return []
+    rows = []
+    for line in r.stdout.splitlines():
+        if not line:
+            continue
+        # ASCII uses "##" per dark module and "  " per light module
+        row = "".join("1" if line[i:i+2] == "##" else "0" for i in range(0, len(line), 2))
+        rows.append(row)
+    return rows
+
+
+def get_status(error=""):
+    conf = load_conf()
+    wifi_iface = find_wifi_iface()
+    ap_iface = active_hotspot_iface()
+    active = bool(ap_iface)
+    ip = get_iface_ip(ap_iface) if active else ""
+    clients = get_connected_clients(ap_iface) if active else []
+    qr = make_qr(conf["ssid"], conf["password"])
+    return {
+        "active": active,
+        "ssid": conf["ssid"],
+        "password": conf["password"],
+        "band": conf["band"],
+        "iface": ap_iface or wifi_iface,
+        "ip": ip,
+        "clients": clients,
+        "qr": qr,
+        "error": error,
+    }
+
+
+def apply_nm_profile(conf, wifi_iface):
+    exists = run(["nmcli", "connection", "show", CON_NAME]).returncode == 0
+    if not exists:
+        r = run([
+            "nmcli", "connection", "add",
+            "type", "wifi",
+            "ifname", wifi_iface,
+            "con-name", CON_NAME,
+            "autoconnect", "no",
+            "ssid", conf["ssid"],
+        ])
+        if r.returncode != 0:
+            return r.stderr.strip() or r.stdout.strip()
+
+    args = [
+        "nmcli", "connection", "modify", CON_NAME,
+        "connection.interface-name", wifi_iface,
+        "802-11-wireless.ssid", conf["ssid"],
+        "802-11-wireless.mode", "ap",
+        "ipv4.method", "shared",
+        "ipv6.method", "ignore",
+        "wifi-sec.key-mgmt", "wpa-psk",
+        "wifi-sec.psk", conf["password"],
+    ]
+    if conf["band"] in ("bg", "a"):
+        args += ["802-11-wireless.band", conf["band"]]
+    else:
+        args += ["802-11-wireless.band", ""]
+    r = run(args)
+    if r.returncode != 0:
+        return r.stderr.strip() or r.stdout.strip()
+    return ""
+
+
+def cmd_start():
+    conf = load_conf()
+    wifi_iface = find_wifi_iface()
+    if not wifi_iface:
+        print(json.dumps(get_status("No Wi-Fi adapter found.")))
+        return
+    err = apply_nm_profile(conf, wifi_iface)
+    if err:
+        print(json.dumps(get_status(err)))
+        return
+    r = run(["nmcli", "connection", "up", CON_NAME])
+    if r.returncode != 0:
+        err = (r.stderr or r.stdout).strip()
+        print(json.dumps(get_status(err or "Failed to start hotspot.")))
+        return
+    print(json.dumps(get_status()))
+
+
+def cmd_stop():
+    run(["nmcli", "connection", "down", CON_NAME])
+    print(json.dumps(get_status()))
+
+
+def cmd_save(ssid, password, band):
+    ssid = ssid.strip()
+    if not ssid or len(ssid) > 32:
+        print(json.dumps(get_status("Network name must be 1–32 characters.")))
+        return
+    if len(password) < 8 or len(password) > 63:
+        print(json.dumps(get_status("Password must be 8–63 characters.")))
+        return
+    if band not in ("auto", "bg", "a"):
+        band = "auto"
+
+    conf = {"ssid": ssid, "password": password, "band": band}
+    save_conf(conf)
+
+    was_active = bool(active_hotspot_iface())
+    wifi_iface = find_wifi_iface()
+    if wifi_iface:
+        err = apply_nm_profile(conf, wifi_iface)
+        if err:
+            print(json.dumps(get_status(err)))
+            return
+        if was_active:
+            run(["nmcli", "connection", "down", CON_NAME])
+            r = run(["nmcli", "connection", "up", CON_NAME])
+            if r.returncode != 0:
+                print(json.dumps(get_status((r.stderr or r.stdout).strip())))
+                return
+    print(json.dumps(get_status()))
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if action == "status":
+        print(json.dumps(get_status()))
+    elif action == "start":
+        cmd_start()
+    elif action == "stop":
+        cmd_stop()
+    elif action == "save":
+        ssid = sys.argv[2] if len(sys.argv) > 2 else ""
+        pw = sys.argv[3] if len(sys.argv) > 3 else ""
+        band = sys.argv[4] if len(sys.argv) > 4 else "auto"
+        cmd_save(ssid, pw, band)
+    else:
+        print(json.dumps(get_status(f"Unknown action: {action}")))
+
+
+if __name__ == "__main__":
+    main()

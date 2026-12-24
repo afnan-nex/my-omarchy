@@ -23,7 +23,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
 | **06** | **[RAM Usage Bar Widget](./06-ram-usage-bar-widget/)** | `./06-ram-usage-bar-widget/apply.sh` |
 | **07** | **[Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)** | `./07-numlock-off-by-default/apply.sh` |
-| **08** | **[Notification Close Button](./08-notification-close-button/)** | `./08-notification-close-button/apply.sh` |
+| **08** | **[Mobile Hotspot Bar Widget](./08-mobile-hotspot/)** | `./08-mobile-hotspot/apply.sh` |
 | **09** | **[Elegant Dark Cursor Theme](./09-elegant-cursor/)** | `./09-elegant-cursor/apply.sh` |
 | **10** | **[Print Screen Double-Tap for OCR](./10-print-doubletap-ocr/)** | `./10-print-doubletap-ocr/apply.sh` |
 | **11** | **[Low Battery Red Strip (<= 30%)](./11-low-battery-strip/)** | `./11-low-battery-strip/apply.sh` |
@@ -77,11 +77,11 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `numlock-snippet.lua` -> `~/.config/hypr/input.lua`
 
-### [08. Notification Close Button (Dismiss on Click)](./08-notification-close-button/)
-* **Problem:** Popups in Omarchy had no visible close button; clicking on them opens the sending app, and dismissing them required an unannounced right-click.
-* **Fix:** Clones `omarchy.notifications` into your personal user plugin directory and adds an interactive **✕ Close Button** to the notification card that dismisses the toast immediately.
+### [08. Windows-Style Mobile Hotspot Bar Widget](./08-mobile-hotspot/)
+* **Problem:** Omarchy has no built-in Wi-Fi hotspot toggle, SSID/password/band editor, or hotspot QR code sharing in the bar.
+* **Fix:** Installs a themed Omarchy bar widget (`afnan.hotspot`) to the left of the Bluetooth icon with ON/OFF toggle, network name/password/band editing, connected device list, and live Wi-Fi QR code generation.
 * **Key Files:**
-  * `components/NotificationCard.qml` -> `~/.config/omarchy/plugins/<username>.notifications/components/NotificationCard.qml`
+  * `afnan.hotspot/` -> `~/.config/omarchy/plugins/afnan.hotspot/`
 
 ### [09. Elegant Dark Cursor Theme](./09-elegant-cursor/)
 * **Problem:** Uses the default Adwaita cursor instead of the custom [Elegant Dark](https://github.com/afnan-nex/Elegant) cursor pack.
@@ -121,7 +121,7 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./05-boot-parameters-fix/revert.sh
 ./06-ram-usage-bar-widget/revert.sh
 ./07-numlock-off-by-default/revert.sh
-./08-notification-close-button/revert.sh
+./08-mobile-hotspot/revert.sh
 ./09-elegant-cursor/revert.sh
 ./10-print-doubletap-ocr/revert.sh
 ./11-low-battery-strip/revert.sh
