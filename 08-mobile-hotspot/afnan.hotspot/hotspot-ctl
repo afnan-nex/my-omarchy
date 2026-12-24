@@ -12,6 +12,10 @@ import sys
 
 CONF_PATH = os.path.expanduser("~/.config/afnan-hotspot.conf")
 CON_NAME = "omarchy-hotspot"
+AP_IFACE = "ap0"
+HOSTAPD_PID = "/run/afnan-hotspot/hostapd.pid"
+DNSMASQ_LEASES = "/run/afnan-hotspot/dnsmasq.leases"
+HELPER_PATH = os.path.join(os.path.dirname(os.path.realpath(__file__)), "hotspot-ap")
 
 
 def run(cmd):
@@ -59,12 +63,25 @@ def find_wifi_iface():
     r = run(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"])
     for line in r.stdout.splitlines():
         parts = line.split(":", 1)
-        if len(parts) == 2 and parts[1] == "wifi":
+        if len(parts) == 2 and parts[1] == "wifi" and parts[0] != AP_IFACE:
             return parts[0]
     return ""
 
 
+def is_pid_alive(pid_path):
+    if not os.path.exists(pid_path):
+        return False
+    try:
+        with open(pid_path, "r", encoding="utf-8") as f:
+            pid = int(f.read().strip())
+        return os.path.exists(f"/proc/{pid}")
+    except Exception:
+        return False
+
+
 def active_hotspot_iface():
+    if os.path.exists(f"/sys/class/net/{AP_IFACE}") and is_pid_alive(HOSTAPD_PID):
+        return AP_IFACE
     r = run(["nmcli", "-t", "-f", "NAME,DEVICE", "connection", "show", "--active"])
     for line in r.stdout.splitlines():
         parts = line.split(":", 1)
@@ -92,7 +109,8 @@ def get_connected_clients(iface):
             macs.add(m.group(1).lower())
 
     leases = {}
-    for lp in glob.glob("/var/lib/NetworkManager/dnsmasq-*.leases"):
+    lease_files = [DNSMASQ_LEASES] + glob.glob("/var/lib/NetworkManager/dnsmasq-*.leases")
+    for lp in lease_files:
         try:
             with open(lp, "r", encoding="utf-8") as f:
                 for line in f:
@@ -190,17 +208,22 @@ def apply_nm_profile(conf, wifi_iface):
     return ""
 
 
+def run_pkexec(cmd, reason):
+    if shutil.which("omarchy-shell"):
+        run(["omarchy-shell", "-q", "omarchy.polkit", "expect", " ".join(cmd), reason])
+    return run(["pkexec"] + cmd)
+
+
 def cmd_start():
     conf = load_conf()
     wifi_iface = find_wifi_iface()
     if not wifi_iface:
         print(json.dumps(get_status("No Wi-Fi adapter found.")))
         return
-    err = apply_nm_profile(conf, wifi_iface)
-    if err:
-        print(json.dumps(get_status(err)))
-        return
-    r = run(["nmcli", "connection", "up", CON_NAME])
+    r = run_pkexec(
+        [HELPER_PATH, "start", wifi_iface, conf["ssid"], conf["password"], conf["band"]],
+        "Start mobile hotspot while keeping Wi-Fi connected",
+    )
     if r.returncode != 0:
         err = (r.stderr or r.stdout).strip()
         print(json.dumps(get_status(err or "Failed to start hotspot.")))
@@ -209,7 +232,14 @@ def cmd_start():
 
 
 def cmd_stop():
-    run(["nmcli", "connection", "down", CON_NAME])
+    if os.path.exists(f"/sys/class/net/{AP_IFACE}") or is_pid_alive(HOSTAPD_PID):
+        r = run_pkexec([HELPER_PATH, "stop"], "Stop mobile hotspot")
+        if r.returncode != 0:
+            err = (r.stderr or r.stdout).strip()
+            print(json.dumps(get_status(err or "Failed to stop hotspot.")))
+            return
+    else:
+        run(["nmcli", "connection", "down", CON_NAME])
     print(json.dumps(get_status()))
 
 
@@ -227,16 +257,13 @@ def cmd_save(ssid, password, band):
     conf = {"ssid": ssid, "password": password, "band": band}
     save_conf(conf)
 
-    was_active = bool(active_hotspot_iface())
-    wifi_iface = find_wifi_iface()
-    if wifi_iface:
-        err = apply_nm_profile(conf, wifi_iface)
-        if err:
-            print(json.dumps(get_status(err)))
-            return
-        if was_active:
-            run(["nmcli", "connection", "down", CON_NAME])
-            r = run(["nmcli", "connection", "up", CON_NAME])
+    if active_hotspot_iface():
+        wifi_iface = find_wifi_iface()
+        if wifi_iface:
+            r = run_pkexec(
+                [HELPER_PATH, "start", wifi_iface, conf["ssid"], conf["password"], conf["band"]],
+                "Apply mobile hotspot settings",
+            )
             if r.returncode != 0:
                 print(json.dumps(get_status((r.stderr or r.stdout).strip())))
                 return

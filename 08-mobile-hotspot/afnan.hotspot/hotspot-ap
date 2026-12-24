@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Root helper for afnan.hotspot concurrent AP (ap0 + hostapd + dnsmasq + NAT)."""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+RUN_DIR = "/run/afnan-hotspot"
+AP_IFACE = "ap0"
+AP_CIDR = "10.42.0.1/24"
+AP_IP = "10.42.0.1"
+AP_NET = "10.42.0.0/24"
+STATE_PATH = os.path.join(RUN_DIR, "state.json")
+HOSTAPD_CONF = os.path.join(RUN_DIR, "hostapd.conf")
+HOSTAPD_PID = os.path.join(RUN_DIR, "hostapd.pid")
+HOSTAPD_LOG = os.path.join(RUN_DIR, "hostapd.log")
+DNSMASQ_CONF = os.path.join(RUN_DIR, "dnsmasq.conf")
+DNSMASQ_PID = os.path.join(RUN_DIR, "dnsmasq.pid")
+DNSMASQ_LEASES = os.path.join(RUN_DIR, "dnsmasq.leases")
+
+
+def run(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def kill_pidfile(pid_path):
+    if not os.path.exists(pid_path):
+        return
+    try:
+        with open(pid_path, "r", encoding="utf-8") as f:
+            pid = int(f.read().strip())
+        os.kill(pid, signal.SIGTERM)
+        for _ in range(20):
+            try:
+                os.kill(pid, 0)
+                time.sleep(0.1)
+            except ProcessLookupError:
+                break
+        else:
+            os.kill(pid, signal.SIGKILL)
+    except Exception:
+        pass
+    try:
+        os.remove(pid_path)
+    except FileNotFoundError:
+        pass
+
+
+def apply_iptables(add, upstream):
+    rules = [
+        (["INPUT", "-i", AP_IFACE, "-p", "udp", "--dport", "67", "-j", "ACCEPT"], False),
+        (["INPUT", "-i", AP_IFACE, "-p", "udp", "--dport", "53", "-j", "ACCEPT"], False),
+        (["INPUT", "-i", AP_IFACE, "-p", "tcp", "--dport", "53", "-j", "ACCEPT"], False),
+    ]
+    if upstream:
+        rules += [
+            (["FORWARD", "-i", AP_IFACE, "-o", upstream, "-j", "ACCEPT"], False),
+            (["FORWARD", "-i", upstream, "-o", AP_IFACE, "-m", "state", "--state", "RELATED,ESTABLISHED", "-j", "ACCEPT"], False),
+            (["POSTROUTING", "-s", AP_NET, "-o", upstream, "-j", "MASQUERADE"], True),
+        ]
+
+    for rule, is_nat in rules:
+        base = ["iptables", "-t", "nat"] if is_nat else ["iptables"]
+        # Always delete any stale copy first so rules never duplicate
+        while run(base + ["-D"] + rule).returncode == 0:
+            pass
+        if add:
+            r = run(base + ["-I", rule[0], "1"] + rule[1:])
+            if r.returncode != 0:
+                return r.stderr.strip() or f"iptables failed: {' '.join(rule)}"
+    return ""
+
+
+def get_ip_forward():
+    try:
+        with open("/proc/sys/net/ipv4/ip_forward", "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return "0"
+
+
+def set_ip_forward(val):
+    run(["sysctl", "-w", f"net.ipv4.ip_forward={val}"])
+
+
+def detect_upstream(fallback_iface):
+    r = run(["ip", "-4", "route", "show", "default"])
+    for line in r.stdout.splitlines():
+        m = re.search(r"\bdev\s+(\S+)", line)
+        if m and m.group(1) != AP_IFACE:
+            return m.group(1)
+    return fallback_iface
+
+
+def detect_channel(wifi_iface, band):
+    r = run(["iw", "dev", wifi_iface, "info"])
+    m = re.search(r"channel\s+(\d+)\s+\((\d+)\s+MHz\)", r.stdout)
+    if m:
+        ch = int(m.group(1))
+        freq = int(m.group(2))
+        hw_mode = "a" if freq >= 5000 else "g"
+        return hw_mode, ch
+    if band == "a":
+        return "a", 36
+    return "g", 6
+
+
+def stop_hotspot():
+    state = {}
+    if os.path.exists(STATE_PATH):
+        try:
+            with open(STATE_PATH, "r", encoding="utf-8") as f:
+                state = json.load(f)
+        except Exception:
+            pass
+
+    kill_pidfile(HOSTAPD_PID)
+    kill_pidfile(DNSMASQ_PID)
+
+    upstream = state.get("upstream", "")
+    apply_iptables(False, upstream)
+
+    if state.get("ip_forward_prev") in ("0", "1"):
+        set_ip_forward(state["ip_forward_prev"])
+
+    run(["iw", "dev", AP_IFACE, "del"])
+
+    for p in (STATE_PATH, HOSTAPD_CONF, DNSMASQ_CONF):
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+
+
+def start_hotspot(wifi_iface, ssid, password, band):
+    stop_hotspot()
+    os.makedirs(RUN_DIR, mode=0o755, exist_ok=True)
+    os.chmod(RUN_DIR, 0o755)
+
+    upstream = detect_upstream(wifi_iface)
+    hw_mode, channel = detect_channel(wifi_iface, band)
+    ip_forward_prev = get_ip_forward()
+
+    r = run(["iw", "dev", wifi_iface, "interface", "add", AP_IFACE, "type", "__ap"])
+    if r.returncode != 0:
+        sys.stderr.write(r.stderr.strip() or f"Failed to create {AP_IFACE}\n")
+        return 1
+
+    run(["nmcli", "device", "set", AP_IFACE, "managed", "no"])
+    run(["ip", "addr", "flush", "dev", AP_IFACE])
+    r = run(["ip", "addr", "add", AP_CIDR, "dev", AP_IFACE])
+    if r.returncode != 0:
+        stop_hotspot()
+        sys.stderr.write(r.stderr.strip() or f"Failed to assign IP to {AP_IFACE}\n")
+        return 1
+
+    r = run(["ip", "link", "set", AP_IFACE, "up"])
+    if r.returncode != 0:
+        stop_hotspot()
+        sys.stderr.write(r.stderr.strip() or f"Failed to bring {AP_IFACE} up\n")
+        return 1
+
+    hostapd_lines = [
+        f"interface={AP_IFACE}",
+        "driver=nl80211",
+        f"ssid={ssid}",
+        f"hw_mode={hw_mode}",
+        f"channel={channel}",
+        "ieee80211n=1",
+        "wmm_enabled=1",
+        "auth_algs=1",
+        "wpa=2",
+        f"wpa_passphrase={password}",
+        "wpa_key_mgmt=WPA-PSK",
+        "rsn_pairwise=CCMP",
+    ]
+    with open(HOSTAPD_CONF, "w", encoding="utf-8") as f:
+        f.write("\n".join(hostapd_lines) + "\n")
+    os.chmod(HOSTAPD_CONF, 0o600)
+
+    try:
+        os.remove(HOSTAPD_LOG)
+    except FileNotFoundError:
+        pass
+
+    r = run(["hostapd", "-B", "-P", HOSTAPD_PID, "-f", HOSTAPD_LOG, HOSTAPD_CONF])
+    if r.returncode != 0:
+        err = r.stderr.strip() or r.stdout.strip()
+        if os.path.exists(HOSTAPD_LOG):
+            with open(HOSTAPD_LOG, "r", encoding="utf-8", errors="replace") as f:
+                err = f.read().strip() or err
+        stop_hotspot()
+        sys.stderr.write((err or "hostapd failed to start") + "\n")
+        return 1
+
+    # Brief check that hostapd stayed alive
+    time.sleep(0.4)
+    if not os.path.exists(HOSTAPD_PID):
+        err = ""
+        if os.path.exists(HOSTAPD_LOG):
+            with open(HOSTAPD_LOG, "r", encoding="utf-8", errors="replace") as f:
+                err = f.read().strip()
+        stop_hotspot()
+        sys.stderr.write((err or "hostapd exited unexpectedly") + "\n")
+        return 1
+
+    dnsmasq_lines = [
+        f"interface={AP_IFACE}",
+        "bind-interfaces",
+        f"listen-address={AP_IP}",
+        "except-interface=lo",
+        "dhcp-range=10.42.0.10,10.42.0.250,255.255.255.0,12h",
+        f"dhcp-option=option:router,{AP_IP}",
+        f"dhcp-option=option:dns-server,{AP_IP}",
+        f"dhcp-leasefile={DNSMASQ_LEASES}",
+        f"pid-file={DNSMASQ_PID}",
+    ]
+    with open(DNSMASQ_CONF, "w", encoding="utf-8") as f:
+        f.write("\n".join(dnsmasq_lines) + "\n")
+
+    r = run(["dnsmasq", "-C", DNSMASQ_CONF])
+    if r.returncode != 0:
+        stop_hotspot()
+        sys.stderr.write((r.stderr.strip() or "dnsmasq failed to start") + "\n")
+        return 1
+
+    set_ip_forward("1")
+    err = apply_iptables(True, upstream)
+    if err:
+        stop_hotspot()
+        sys.stderr.write(err + "\n")
+        return 1
+
+    state = {
+        "ap_iface": AP_IFACE,
+        "wifi_iface": wifi_iface,
+        "upstream": upstream,
+        "hw_mode": hw_mode,
+        "channel": channel,
+        "ip_forward_prev": ip_forward_prev,
+    }
+    with open(STATE_PATH, "w", encoding="utf-8") as f:
+        json.dump(state, f)
+    os.chmod(STATE_PATH, 0o644)
+    return 0
+
+
+def main():
+    if os.geteuid() != 0:
+        sys.stderr.write("hotspot-ap must run as root\n")
+        return 1
+    action = sys.argv[1] if len(sys.argv) > 1 else ""
+    if action == "start" and len(sys.argv) >= 6:
+        return start_hotspot(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+    if action == "stop":
+        stop_hotspot()
+        return 0
+    sys.stderr.write("Usage: hotspot-ap start <wifi_iface> <ssid> <password> <band> | stop\n")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
