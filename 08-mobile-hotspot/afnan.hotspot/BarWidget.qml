@@ -35,6 +35,15 @@ BarWidget {
     popupOpen = false
   }
 
+  function generatePassword() {
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+    var out = ""
+    for (var i = 0; i < 10; i++) {
+      out += chars.charAt(Math.floor(Math.random() * chars.length))
+    }
+    pwField.text = out
+  }
+
   function applyStatus(jsonText) {
     try {
       var data = JSON.parse(jsonText)
@@ -118,10 +127,10 @@ BarWidget {
     }
 
     margins {
-      top: Style.gapsOut
-      bottom: Style.gapsOut
-      left: Style.gapsOut
-      right: Style.gapsOut
+      top: (root.bar && root.bar.position === "top") ? (root.barSize + Style.gapsOut) : Style.gapsOut
+      bottom: (root.bar && root.bar.position === "bottom") ? (root.barSize + Style.gapsOut) : Style.gapsOut
+      left: (root.bar && root.bar.position === "left") ? (root.barSize + Style.gapsOut) : Style.gapsOut
+      right: (root.bar && root.bar.position === "right") ? (root.barSize + Style.gapsOut) : Style.gapsOut
     }
 
     implicitWidth: Style.space(334)
@@ -302,6 +311,15 @@ BarWidget {
                 foreground: Commons.Color.popups.text
                 accent: Commons.Color.accent
                 onClicked: root.showPassword = !root.showPassword
+              }
+
+              Button {
+                text: "↻"
+                tooltipText: "Generate random password"
+                bordered: true
+                foreground: Commons.Color.popups.text
+                accent: Commons.Color.accent
+                onClicked: root.generatePassword()
               }
             }
           }
