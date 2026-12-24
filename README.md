@@ -21,7 +21,7 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 | **03** | **[Touchpad Natural Scroll & Gestures](./03-touchpad-settings/)** | `./03-touchpad-settings/apply.sh` |
 | **04** | **[Native 1x Display Scaling](./04-display-scaling/)** | `./04-display-scaling/apply.sh` |
 | **05** | **[Boot Parameters (Keyboard & Touchpad Fix)](./05-boot-parameters-fix/)** | `./05-boot-parameters-fix/apply.sh` |
-| **06** | **[Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)** | `./06-capslock-normal-behavior/apply.sh` |
+| **06** | **[RAM Usage Bar Widget](./06-ram-usage-bar-widget/)** | `./06-ram-usage-bar-widget/apply.sh` |
 | **07** | **[Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)** | `./07-numlock-off-by-default/apply.sh` |
 | **08** | **[Notification Close Button](./08-notification-close-button/)** | `./08-notification-close-button/apply.sh` |
 | **09** | **[Elegant Dark Cursor Theme](./09-elegant-cursor/)** | `./09-elegant-cursor/apply.sh` |
@@ -65,11 +65,11 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
 * **Key Files:**
   * `i8042.conf` -> `/etc/limine-entry-tool.d/i8042.conf`
 
-### [06. Standard Windows-Style Caps Lock Fix](./06-capslock-normal-behavior/)
-* **Problem:** Omarchy defaults to `compose:caps,shift:both_capslock_cancel`, which converts Caps Lock into a Compose key and requires pressing both Shift keys simultaneously to toggle Caps Lock.
-* **Fix:** Sets `kb_options = ""` in `~/.config/hypr/input.lua`, restoring the Caps Lock key to toggle uppercase/lowercase with a single press just like Windows.
+### [06. RAM Usage Bar Widget](./06-ram-usage-bar-widget/)
+* **Problem:** No live RAM percentage indicator in the top bar.
+* **Fix:** Installs an Omarchy bar widget plugin (`afnan.ram-usage`) after world clock / weather / updates showing live RAM% (from `/proc/meminfo`) and opening `btop` (Activity) on click.
 * **Key Files:**
-  * `capslock-snippet.lua` -> `~/.config/hypr/input.lua`
+  * `afnan.ram-usage/` -> `~/.config/omarchy/plugins/afnan.ram-usage/`
 
 ### [07. Num Lock OFF by Default on Boot](./07-numlock-off-by-default/)
 * **Problem:** Omarchy enables Num Lock on boot by default (`numlock_by_default = true`), which forces laptop keyboards without separate numeric keypads to type numbers instead of letters.
@@ -119,7 +119,7 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./03-touchpad-settings/revert.sh
 ./04-display-scaling/revert.sh
 ./05-boot-parameters-fix/revert.sh
-./06-capslock-normal-behavior/revert.sh
+./06-ram-usage-bar-widget/revert.sh
 ./07-numlock-off-by-default/revert.sh
 ./08-notification-close-button/revert.sh
 ./09-elegant-cursor/revert.sh

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "afnan.ram-usage",
+  "name": "RAM Usage",
+  "version": "1.0.0",
+  "author": "afnan",
+  "description": "Displays live RAM usage percentage in the bar and opens btop on click",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "RAM Usage",
+    "description": "Displays live RAM usage percentage in the bar and opens btop on click",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "centerEnd"
+  }
+}
