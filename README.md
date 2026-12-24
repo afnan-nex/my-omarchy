@@ -109,6 +109,10 @@ git clone https://github.com/afnan-nex/my-omarchy.git ~/my-omarchy && cd ~/my-om
   * `chrome-flags.conf` -> `~/.config/chrome-flags.conf`
   * `Local State` -> `~/.config/google-chrome/Local State`
 
+### [13. Media Player Bar Widget (`omarchy.media`)](./13-media-bar-widget/)
+* **Problem:** Omarchy's built-in `omarchy.media` widget is disabled by default.
+* **Fix:** Enables `omarchy.media` and places it on the right side of the workspaces/tabs (after `afnan.ram-usage` / `omarchy.workspaces`) for play/pause, next/previous, and popup media controls.
+
 ---
 
 ## 🔄 How to Revert
@@ -126,4 +130,5 @@ Every directory includes an automated `revert.sh` script to cleanly undo changes
 ./10-print-doubletap-ocr/revert.sh
 ./11-low-battery-strip/revert.sh
 ./12-chrome-gemini/revert.sh
+./13-media-bar-widget/revert.sh
 ```
