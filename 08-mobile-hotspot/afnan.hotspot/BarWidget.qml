@@ -312,15 +312,15 @@ BarWidget {
                 accent: Commons.Color.accent
                 onClicked: root.showPassword = !root.showPassword
               }
+            }
 
-              Button {
-                text: "↻"
-                tooltipText: "Generate random password"
-                bordered: true
-                foreground: Commons.Color.popups.text
-                accent: Commons.Color.accent
-                onClicked: root.generatePassword()
-              }
+            Button {
+              width: parent.width
+              text: "Generate New"
+              bordered: true
+              foreground: Commons.Color.popups.text
+              accent: Commons.Color.accent
+              onClicked: root.generatePassword()
             }
           }
 
